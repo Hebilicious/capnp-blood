@@ -1,0 +1,62 @@
+amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.6.7#/Kazix.pkl"
+
+base = "origin/main"
+
+packages {
+  ["capnp"] {
+    displayName = "capnp (Blood)"
+    paths {
+      "package.blood"
+      "src/**"
+      "packages/capnp-io/**"
+    }
+    tag = "v{version}"
+    changelog = "CHANGELOG.md"
+    version {
+      bump = "release"
+      files {
+        new PatternVersionFile {
+          path = "package.blood"
+          pattern = #"version:\s*"(?<version>[^"]+)""#
+        }
+      }
+    }
+  }
+
+  ["tooling"] = module.toolingPackage(new Listing {
+    ".agents/**"
+    ".claude/**"
+    ".github/**"
+    ".moon/**"
+    "proto/**"
+    "scripts/**"
+    "testdata/**"
+    "*.md"
+    "*.pkl"
+    "*.yml"
+    ".editorconfig"
+    ".gitattributes"
+    ".gitignore"
+    ".prototools"
+    "LICENSE"
+    "workspace.blood"
+  })
+}
+
+release {
+  `package` = "capnp"
+  mode = "deterministic"
+  source = "notes-or-commits"
+  tag = "v{version}"
+  preMajor {
+    majorAsMinor = true
+  }
+  templates {
+    prTitle = "chore(release): release main"
+  }
+}
+
+app {
+  enabled = true
+  webhookReleasePr = true
+}

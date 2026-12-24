@@ -1,0 +1,17 @@
+# Toolchain pins for this repository. `proto install` installs them.
+moon = "2.6.10"
+blood = "0.0.21"
+kazix = "0.6.7"
+pkl = "0.33.2"
+nu = "0.118.0"
+
+[plugins.tools]
+blood = "file://./proto/blood.toml"
+kazix = "https://raw.githubusercontent.com/Hebilicious/kazix/main/proto/kazix.toml"
+pkl = "https://raw.githubusercontent.com/milesj/proto-plugins/refs/heads/master/pkl.toml"
+nu = "https://raw.githubusercontent.com/Hebilicious/proto-plugins/main/plugins/nu/nu.toml"
+
+[settings]
+detect-strategy = "prefer-prototools"
+auto-install = true
+telemetry = false

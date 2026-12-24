@@ -1,0 +1,16 @@
+projects:
+  sources:
+    capnp: "."
+
+defaultProject: "capnp"
+telemetry: false
+
+vcs:
+  defaultBranch: "main"
+  provider: "github"
+
+hasher:
+  ignorePatterns:
+    - "**/.blood/**"
+    - "**/.tmp/**"
+    - "**/.worktrees/**"

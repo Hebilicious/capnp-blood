@@ -1,0 +1,5 @@
+.blood/
+.moon/cache/
+.tmp/
+.worktrees/
+.DS_Store

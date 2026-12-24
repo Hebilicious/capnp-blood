@@ -1,0 +1,42 @@
+project:
+  title: "capnp-blood"
+  description: "Pure-Blood Cap'n Proto wire format, framing, and Level 1 RPC runtime."
+
+tasks:
+  check:
+    description: "Type-check and verify all Blood packages in the workspace."
+    command: "blood"
+    args: ["--db", ".blood/check", "check"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood"]
+    toolchains: ["system"]
+
+  lint:
+    description: "Lint capnp packages with zero findings allowed."
+    script: >-
+      blood --db .blood/lint check
+      && out="$(blood --db .blood/lint lint capnp)"
+      && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood"]
+    toolchains: ["system"]
+
+  test:
+    description: "Run all Blood unit, framing, RPC, and reference interop tests."
+    command: "blood"
+    args: ["--db", ".blood/test", "test", "capnp", "-k", "capnp."]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*"]
+    toolchains: ["system"]
+
+  kazix:
+    description: "Verify kazix.pkl and version files."
+    command: "kazix"
+    args: ["versions", "check"]
+    inputs: ["kazix.pkl", "package.blood", "packages/**/package.blood"]
+    toolchains: ["system"]
+
+  verify:
+    deps: ["check", "lint", "test", "kazix"]
+    description: "Run all repository verification checks."
+    command: "true"
+    toolchains: ["system"]
+    options:
+      cache: false
