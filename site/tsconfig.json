@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "vite.config.ts", "cssforge.config.ts"]
+  "include": ["src", "test", "vite.config.ts", "cssforge.config.ts"]
 }

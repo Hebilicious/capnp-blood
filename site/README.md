@@ -7,10 +7,13 @@ pnpm install
 moon run site:dev         # live reload
 moon run site:build       # dist/ and .cloudflare/output/
 moon run site:typecheck
+moon run site:test        # the WebAssembly module
+moon run site:wasm        # rebuild src/vein.wasm after a change to vein/ or the capnp package
 ```
 
 - `content/` holds the pages. `%CAPNP_VERSION%` and `%BLOOD_VERSION%` in a page become the versions of `package.blood` and `.prototools`.
 - `cssforge.config.ts` holds the design tokens, and `src/` the layout, the styles and the components.
+- `vein/` is the Blood side of the homepage demo: a client and a server that exchange real frames. `src/wire.ts` runs it in the browser from `src/vein.wasm`.
 - `art/banner.svg` is the header of the repository's `README.md`.
 
 ## Deployment

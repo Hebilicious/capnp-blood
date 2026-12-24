@@ -52,7 +52,16 @@ priv fn label_of(frame: [u8]) -> str {
             _ => "Message",
         }
     } catch {
-        _ => "Message",
+        capnp.CapnpError.MessageTooBig { .. }
+        | capnp.CapnpError.MalformedFrame { .. }
+        | capnp.CapnpError.OutOfBounds { .. }
+        | capnp.CapnpError.TraversalLimitExceeded
+        | capnp.CapnpError.NestingLimitExceeded
+        | capnp.CapnpError.InvalidPointer { .. }
+        | capnp.CapnpError.InvalidUtf8 { .. }
+        | capnp.CapnpError.InvalidArgument { .. }
+        | capnp.CapnpError.IoError { .. }
+        | capnp.CapnpError.RpcError { .. } => "Message",
     }
 }
 

@@ -7,16 +7,16 @@ tasks:
     description: "Type-check and verify all Blood packages in the workspace."
     command: "blood"
     args: ["--db", ".blood/check", "check"]
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
     toolchains: ["system"]
 
   lint:
     description: "Lint all Blood packages in the workspace with zero findings allowed."
     script: >-
       blood --db .blood/lint check
-      && out="$(blood --db .blood/lint lint capnp capnp.io capnp_interop)"
+      && out="$(blood --db .blood/lint lint capnp capnp.io capnp_interop capnp_vein)"
       && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
     toolchains: ["system"]
 
   test:

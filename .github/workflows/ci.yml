@@ -87,5 +87,5 @@ jobs:
           for tool in moon node pnpm; do proto install --yes --quiet "$tool"; done
           pnpm install --frozen-lockfile
 
-      - name: Type-check and build the site
-        run: moon run site:typecheck site:build
+      - name: Type-check, test and build the site
+        run: moon run site:typecheck site:test site:build
