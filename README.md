@@ -1,6 +1,22 @@
+<p align="center">
+  <a href="https://capnp-blood.hebilicious.workers.dev">
+    <img src="site/art/banner.svg" alt="capnp: Cap'n Proto for Blood. A client sends Bootstrap and two pipelined Calls in one burst, and the server answers all three in one round trip." width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://capnp-blood.hebilicious.workers.dev"><img alt="Documentation" src="https://img.shields.io/badge/docs-capnp--blood-dc1f3a?labelColor=090909"></a>
+  <a href="https://github.com/Hebilicious/capnp-blood/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/Hebilicious/capnp-blood/ci.yml?branch=main&label=CI&labelColor=090909"></a>
+  <a href="https://github.com/Hebilicious/capnp-blood/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
+  <a href="https://blood-lang.org"><img alt="Blood version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FHebilicious%2Fcapnp-blood%2Fmain%2F.prototools&query=%24.blood&label=Blood&color=dc1f3a&labelColor=090909"></a>
+  <a href="package.blood"><img alt="No dependencies, no capabilities" src="https://img.shields.io/badge/deps%20%5B%5D-caps%20%5B%5D-dc1f3a?labelColor=090909"></a>
+  <a href="https://capnp-blood.hebilicious.workers.dev/limits/"><img alt="Tested against the C++ capnp tool" src="https://img.shields.io/badge/interop-C%2B%2B%20capnp-dc1f3a?labelColor=090909"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
+</p>
+
 # capnp-blood
 
-Pure-Blood Cap'n Proto wire format, framing, canonicalization, and Level 1 two-party RPC runtime targeting Blood `0.0.21`.
+Cap'n Proto in pure Blood: the wire format, framing, canonicalization and a Level 1 two-party RPC runtime, for Blood `0.0.21`. Read the [documentation](https://capnp-blood.hebilicious.workers.dev) for a guide to each part.
 
 ## Packages
 

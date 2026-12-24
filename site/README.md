@@ -1,0 +1,25 @@
+# The capnp-blood site
+
+The homepage and documentation at <https://capnp-blood.hebilicious.workers.dev>, built with [VapoPress](https://github.com/Hebilicious/vaporpress) and [cssforge](https://github.com/Hebilicious/cssforge).
+
+```sh
+pnpm install
+moon run site:dev         # live reload
+moon run site:build       # dist/ and .cloudflare/output/
+moon run site:typecheck
+```
+
+- `content/` holds the pages. `%CAPNP_VERSION%` and `%BLOOD_VERSION%` in a page become the versions of `package.blood` and `.prototools`.
+- `cssforge.config.ts` holds the design tokens, and `src/` the layout, the styles and the components.
+- `art/banner.svg` is the header of the repository's `README.md`.
+
+## Deployment
+
+Workers Builds is connected to the Worker `capnp-blood` and runs `scripts/cloudflare.sh` from the root of the repository. It starts when a commit changes the site or a file that the site reads.
+
+| Branch | Commands | URL |
+| --- | --- | --- |
+| `main` | `build`, then `deploy` | <https://capnp-blood.hebilicious.workers.dev> |
+| any other | `preview-build`, then `preview` | `https://<branch>-capnp-blood.hebilicious.workers.dev` |
+
+To deploy a preview by hand, set `CLOUDFLARE_ACCOUNT_ID` and run `bash site/scripts/cloudflare.sh preview-build && bash site/scripts/cloudflare.sh preview`.

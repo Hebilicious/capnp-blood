@@ -58,3 +58,34 @@ jobs:
 
       - name: Verify workspace
         run: moon run verify
+
+  site:
+    name: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Read moon version from .prototools
+        id: moon-version
+        run: echo "version=$(sed -n 's/^moon = "\([^"]*\)"/\1/p' .prototools)" >> "$GITHUB_OUTPUT"
+
+      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+        env:
+          PROTO_GITHUB_TOKEN: ${{ github.token }}
+        with:
+          auto-install: false
+          cache: true
+          cache-version: ci-site-v1
+          moon-version: ${{ steps.moon-version.outputs.version }}
+
+      - name: Install Node.js and pnpm
+        env:
+          PROTO_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for tool in moon node pnpm; do proto install --yes --quiet "$tool"; done
+          pnpm install --frozen-lockfile
+
+      - name: Type-check and build the site
+        run: moon run site:typecheck site:build

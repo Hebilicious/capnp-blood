@@ -24,6 +24,7 @@ import PipelineDiagram from "../src/components/PipelineDiagram.vue";
 A call returns a promise, and the next call can use that promise as its target before the answer arrives. Here the client asks for the bootstrap capability, authenticates against it, and calls the session it has not received yet. All three frames leave together.
 
 ```blood
+let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
 let (_, gate): (u32, capnp.RpcCapHandle) = client.bootstrap()?
 let auth: u32 = client.call(gate, 0x1001u64, 0u16, Vec.new(), Vec.new())?
 let session: capnp.RpcCapHandle = capnp.RpcEndpoint.pipeline(auth, 0u16)
@@ -35,9 +36,9 @@ assert burst.len() == 3u64
 
 [How pipelining works](/rpc/)
 
-## Read fields where they lie
+## Read one field, skip the rest
 
-Cap'n Proto lays a struct out in memory the way it travels, so reading a field is a bounds check and a load. `StructReader` takes the offset that the schema assigns and reads from the segment.
+A Cap'n Proto struct has the same layout in memory as on the wire, so there is no parsing step. `StructReader` takes the offset that the schema assigns, checks it, and loads the field from the segment.
 
 ```blood
 let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
