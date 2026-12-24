@@ -29,13 +29,13 @@ a:hover, button:hover { color: var(--link); }
 .skip { position: absolute; top: -5rem; background: var(--surface); padding: .75rem; }
 .skip:focus { top: .75rem; z-index: 1; }
 
-.header, .footer, .nav, .brand, .actions, .actions a, .pagination, .pipeline figcaption {
+.header, .footer, .brand, .actions, .actions a, .pipeline figcaption {
   display: flex;
   align-items: center;
 }
 .header, .footer { gap: 1.5rem; font-size: .875rem; }
 .header { border-bottom: 1px solid var(--line); min-height: 5.25rem; }
-.header a, .footer a, .sound, .menu summary, .pagination a {
+.header a, .footer a, .sound {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -46,12 +46,11 @@ a:hover, button:hover { color: var(--link); }
   font-weight: bold;
   letter-spacing: -.045em;
   gap: .5rem;
+  margin-right: auto;
 }
-.nav { margin: auto; gap: clamp(1rem, 2vw, 2rem); }
-.nav [aria-current], .sound[aria-pressed=true] { color: var(--link); }
+.docs[aria-current], .sound[aria-pressed=true] { color: var(--link); }
 .github::after, .actions a:not(.primary)::after { content: "↗"; margin-left: .5em; }
 .sound { color: var(--muted); width: 44px; justify-content: center; margin: 0 -12px; }
-.menu, .menu summary::-webkit-details-marker { display: none; }
 .footer { margin-top: auto; padding: 1rem 0; border-top: 1px solid var(--line); color: var(--muted); }
 .footer a:first-child { margin-right: auto; }
 .footer a:last-child { min-width: 44px; justify-content: end; }
@@ -74,19 +73,14 @@ a:hover, button:hover { color: var(--link); }
   color: var(--muted);
   font-size: .875rem;
 }
-.toc strong, .menu summary, .pipeline button, th, .code::before, .copy-code {
+.pipeline button, th, .code::before, .copy-code {
   text-transform: uppercase;
   letter-spacing: .08em;
   font-size: .8rem;
 }
-.toc strong { display: block; margin-bottom: .8rem; color: var(--paper); }
 .toc a { display: block; padding: .4rem .75rem; border-left: 1px solid var(--line); }
 .toc a:hover { border-color: currentColor; }
 .toc a:focus-visible { outline-offset: -2px; }
-.pagination { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 4rem; gap: 1rem; }
-.pagination a[rel=next] { margin-left: auto; text-align: right; }
-.pagination a[rel=prev]::before { content: "←"; margin-right: .8em; }
-.pagination a[rel=next]::after { content: "→"; margin-left: .8em; }
 
 .content { overflow-wrap: anywhere; }
 h1, h2 {
@@ -217,31 +211,10 @@ pre {
 .pipeline text { text-anchor: middle; font-size: 14px; font-weight: bold; fill: var(--background); }
 .pipeline .peer { fill: var(--text); font-size: 13px; letter-spacing: 1px; }
 
-@media (max-width: 74rem) {
-  .header, .nav { gap: 1rem; font-size: .8125rem; }
-  .hero { font-size: .9375rem; }
-}
-@media (max-width: 67rem) {
-  .header { flex-wrap: wrap; min-height: 4.5rem; gap: 0 1.5rem; }
-  .brand { margin-right: auto; }
-  .menu { display: block; }
-  .menu summary { cursor: pointer; list-style: none; gap: .6em; }
-  .menu summary::after { content: "+"; color: var(--link); font-size: 1.25rem; }
-  .menu[open] summary::after { content: "−"; }
-  .header .menu { order: 1; }
-  .nav { order: 2; width: 100%; padding: .5rem 0; display: block; }
-  .menu:not([open]) + .nav { display: none; }
-  .toc .menu { display: none; }
-  .toc a { min-height: 44px; }
-  .pipeline figcaption { gap: 1rem; }
-}
 @media (max-width: 56rem) {
   #app { max-width: 42rem; }
   .body:has(.toc), [data-home] .content { display: block; }
-  .body:has(.toc) { padding-top: 0; }
-  .toc { position: static; max-height: none; margin-bottom: 2rem; border-bottom: 1px solid var(--line); }
-  .toc .menu { display: block; }
-  .toc strong, .toc .menu:not([open]) + div { display: none; }
+  .toc { display: none; }
   [data-home] .content > .hero { padding-right: 0; }
   .hero h1 { font-size: min(17.5vw, 7.5rem); }
   [data-home] .content > .pipeline { margin-top: 2.5rem; }
@@ -256,7 +229,6 @@ pre {
   .pipeline figcaption { gap: .85rem; }
   .pipeline text { font-size: 16px; }
   .pipeline .peer { font-size: 14px; }
-  .pagination { font-size: .85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sound { display: none; }

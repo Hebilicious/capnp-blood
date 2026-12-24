@@ -1,6 +1,6 @@
 # The capnp-blood site
 
-The homepage and documentation at <https://capnp-blood.hebilicious.workers.dev>, built with [VapoPress](https://github.com/Hebilicious/vaporpress) and [cssforge](https://github.com/Hebilicious/cssforge).
+The homepage and the docs page at <https://capnp-blood.hebilicious.workers.dev>, built with [VapoPress](https://github.com/Hebilicious/vaporpress) and [cssforge](https://github.com/Hebilicious/cssforge).
 
 ```sh
 pnpm install
