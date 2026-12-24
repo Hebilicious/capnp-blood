@@ -12,8 +12,10 @@ export class Heart {
   private strength = rest;
 
   press() {
+    if (this.rhythm < dub) return false;
     this.strength = 1;
     this.beat();
+    return true;
   }
 
   update(dt: number) {

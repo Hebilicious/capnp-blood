@@ -17,7 +17,6 @@ export const sound = {
     tone(97, 45, .2, .07, .23);
   },
   tick() { tone(850, 280, .065); },
-  clot() { tone(176, 28, .38, .07); },
   pluck(tension: number) {
     const hz = 120 + tension * 160;
     tone(hz * 1.08, hz, .59);

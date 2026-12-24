@@ -1,11 +1,11 @@
 ---
 title: Docs
-description: Install capnp, read and write Cap'n Proto messages, make RPC calls, connect a socket and set limits.
+description: Install capnp, read and write Cap'n Proto messages, and make pipelined RPC calls in Blood.
 ---
 
 # Docs
 
-This page assumes you know Cap'n Proto. If not, read about its [encoding](https://capnproto.org/encoding.html) and [RPC protocol](https://capnproto.org/rpc.html) first.
+New to Cap'n Proto? Read about its [encoding](https://capnproto.org/encoding.html) and its [RPC protocol](https://capnproto.org/rpc.html) first.
 
 ## Install
 
@@ -20,7 +20,7 @@ Dep {
 
 ## Messages
 
-There is no code generator. You pass the struct sizes and field offsets, which `capnp compile -ocapnp` prints for your schema.
+There is no code generator. Take the struct sizes and field offsets from `capnp compile -ocapnp`.
 
 ```blood
 let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
@@ -33,59 +33,26 @@ let msg: capnp.Message = capnp.Message.from_bytes(frame.view_of(), capnp.Limits.
 let reader: capnp.StructReader = msg.read_root_struct()?
 assert reader.get_u64(msg, 0u64)? == 42u64
 assert reader.get_text(mut msg, 0u16)? == "hello capnp"
-
-let packed: Vec<u8> = capnp.pack_frame(frame.view_of())?
-let canonical: Vec<u8> = capnp.canonicalize_message(msg)?
 ```
+
+`Limits` caps the size, the traversal and the nesting of a message. A message that is broken or over a limit gives you a `CapnpError`.
 
 ## RPC
 
-`RpcEndpoint` is one side of a connection and does no I/O. Pass it frames with `receive_frame`, send what `take_outgoing` returns, and handle what `take_events` reports.
+`RpcEndpoint` is one side of a connection. It never opens a socket: you send the bytes from `take_outgoing`, and pass what you receive to `receive_frame`.
+
+This sends three requests in one trip. `album` stands for an answer that has not arrived yet:
 
 ```blood
-let server: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
-server.set_bootstrap(server.export_cap())
-
-let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
-let (_, gate): (u32, capnp.RpcCapHandle) = client.bootstrap()?
-let question: u32 = client.call(gate, 0x1001u64, 0u16, Vec.new(), Vec.new())?
-
-for frame in client.take_outgoing() {
-    server.receive_frame(frame.view_of())
-}
-for event in server.take_events() {
-    if event is .IncomingCall { answer_id, send_results_to, .. } {
-        server.return_results(answer_id, Vec.new(), Vec.new(), send_results_to)?
-    }
+fn request_photo(mut client: capnp.RpcEndpoint) -> Vec<Vec<u8>> fails { capnp.CapnpError } {
+    let (_, server) = client.bootstrap()?
+    let opened = client.call(server, 1u64, 0u16, Vec.new(), Vec.new())?
+    let album = capnp.RpcEndpoint.pipeline(opened, 0u16)
+    let _ = client.call(album, 2u64, 0u16, Vec.new(), Vec.new())?
+    client.take_outgoing()
 }
 ```
 
-An answer can release calls that were pipelined on it, so call `take_events` until it returns nothing.
+On the other side, `take_events` gives you each `IncomingCall`, and `return_results` answers it. An answer can release the calls that wait for it, so call `take_events` until it returns nothing.
 
-The endpoint implements Level 1: pipelining, cancellation, promise resolution, embargoes and streams. It does not support three-party handoff or persistent capabilities.
-
-## Sockets
-
-`capnp.io` connects an endpoint to a TCP or Unix socket:
-
-```blood
-let (left, right): (capnp.io.FdTransport, capnp.io.FdTransport) =
-    capnp.io.FdTransport.socketpair(capnp.io.FramingMode.Unpacked, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
-defer left.close()
-defer right.close()
-
-let _ = left.flush_endpoint(mut server)?
-let open: bool = right.pump_endpoint_once(mut client, .None)?
-```
-
-Blood %BLOOD_VERSION% cannot fetch this package from Git. Clone the repository into your workspace, and depend on both packages by path.
-
-## Limits
-
-Each reader takes a `Limits` and returns a `CapnpError` when a message goes over it.
-
-| Field | Default |
-| --- | --- |
-| `max_message_bytes` | 8 MiB |
-| `traversal_limit_words` | 8,388,608 words |
-| `nesting_limit` | 64 |
+For TCP and Unix sockets, use [`capnp.io`](https://github.com/Hebilicious/capnp-blood/tree/main/packages/capnp-io) from a clone of the repository. Blood %BLOOD_VERSION% cannot fetch it from Git.

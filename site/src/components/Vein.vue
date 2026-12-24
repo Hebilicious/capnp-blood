@@ -6,79 +6,91 @@ import heartImage from "../vein/heart.svg";
 import serverImage from "../vein/server.svg";
 import "../vein/vein.css";
 
-const stage = useTemplateRef<HTMLElement>("stage");
+declare const __VEIN_RESULTS__: Status[];
+const results = __VEIN_RESULTS__;
+const names = ["Wait for each answer", "Ask for all three at once"];
+const track = useTemplateRef<HTMLElement>("track");
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
 const heart = useTemplateRef<HTMLElement>("heart");
 const server = useTemplateRef<HTMLElement>("server");
 const cells = useTemplateRef<HTMLElement>("cells");
 const player = shallowRef<Awaited<ReturnType<typeof mount>>>();
-const lanes = ref<Status[]>([]);
+const lanes = shallowRef<Status[]>(results);
 const lifetime = new AbortController();
+const still = ref(false);
 
-onMounted(() => {
-  requestAnimationFrame(async () => {
-    try {
-      const { mount } = await import("../vein/scene.ts");
-      if (lifetime.signal.aborted) return;
-      player.value = await mount({
-        stage: stage.value!, canvas: canvas.value!, heart: heart.value!, server: server.value!, cells: cells.value!,
-        report: (status) => (lanes.value = status),
-      }, lifetime.signal);
-    } catch {
-      lifetime.abort();
-    }
-  });
+onMounted(async () => {
+  try {
+    const { mount } = await import("../vein/scene.ts");
+    if (lifetime.signal.aborted) return;
+    player.value = await mount({
+      stage: track.value!, canvas: canvas.value!, heart: heart.value!, server: server.value!, cells: cells.value!,
+      report: status => (lanes.value = status ?? results),
+    }, lifetime.signal);
+  } catch {
+    lifetime.abort();
+  }
+  still.value = !player.value;
 });
 onUnmounted(() => lifetime.abort());
 
-const finished = computed(() => lanes.value.length > 0 && lanes.value.every((lane) => lane.answered === steps.length));
-const state = (lane: Status | undefined, i: number) => (!lane || i >= lane.asked ? "unasked" : i < lane.answered ? "answered" : "asked");
-const trips = ({ trips }: Status) => `${trips} trip${trips === 1 ? "" : "s"}`;
-const outcome = (lane: Status | undefined) => {
-  if (!lane) return "";
-  if (lane.answered < steps.length) return `trip ${lane.trips + 1}`;
-  return `photo after ${trips(lane)}`;
-};
-const veins = [
-  { name: "The usual way", how: "ask, wait, ask again" },
-  { name: "Cap'n Proto's shortcut", how: "ask for it all at once" },
-];
+const count = (n: number) => `${n} trip${n === 1 ? "" : "s"}`;
+const announcement = computed(() => {
+  const [wait, ask] = lanes.value;
+  if (lanes.value === results || !wait?.done || !ask?.done) return "";
+  return `Waiting for each answer took ${count(wait.trips)}. Asking for all three at once took ${count(ask.trips)}.`;
+});
 </script>
 
 <template>
   <figure class="vein">
-    <figcaption aria-live="polite">
-      <template v-if="finished">Same photo, a third of the travelling. Press the heart to ask again, or drag the server further away.</template>
-      <template v-else>Your app wants one photo from a server. Every trip there and back takes time.</template>
+    <figcaption>
+      <span v-for="(step, i) in steps" :key="step"><b>{{ i + 1 }}</b> {{ step }}</span>
     </figcaption>
-    <div class="stage" ref="stage">
-      <svg class="drawing" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <path id="paths" d="M140 170C302 155 331 29 497 101S665 122 828 159M140 230C312 249 416 358 549 295S703 288 828 241" />
-        </defs>
-        <g fill="none">
-          <use href="#paths" stroke="#a51a2f" stroke-width="43"/>
-          <use href="#paths" stroke="#ed4958" stroke-width="35" transform="translate(0 -2)"/>
-          <use href="#paths" stroke="#350612" stroke-width="30"/>
-        </g>
-      </svg>
-      <canvas ref="canvas" aria-hidden="true" />
-      <button type="button" class="pump print" ref="heart" aria-label="Press the heart to pump" :disabled="!player" @click="player?.press()">
-        <img :src="heartImage" alt="" draggable="false">
-      </button>
-      <span class="who">your app</span>
-      <div ref="cells" class="cells"></div>
-      <div class="server print" ref="server" :role="player ? 'slider' : undefined" aria-label="Server distance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="82" :tabindex="player ? 0 : -1">
-        <img :src="serverImage" alt="" draggable="false">
+    <div class="stage">
+      <div class="track" ref="track" :data-still="still ? '' : undefined">
+        <svg class="drawing" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <path id="paths" d="M0 138C170 138 330 88 500 88S830 138 1000 138M0 262C170 262 330 312 500 312S830 262 1000 262"/>
+          </defs>
+          <g fill="none">
+            <use href="#paths" stroke="#ae1630"/>
+            <use href="#paths" stroke="#ff9f98"/>
+            <use href="#paths" stroke="#67091c"/>
+            <use href="#paths" stroke="#300610"/>
+          </g>
+        </svg>
+        <canvas ref="canvas" aria-hidden="true" />
+        <div ref="cells" class="cells" aria-hidden="true"></div>
+        <button type="button" class="pump" ref="heart" aria-label="Send the requests from your app" :disabled="!player" @click="player?.press()">
+          <span class="print"><img :src="heartImage" alt="" draggable="false"></span>
+          <span class="endpoint">your app<em>press to send</em></span>
+        </button>
+        <div ref="server" class="server" :role="player ? 'slider' : undefined" aria-label="Distance to the server" aria-valuemin="0" aria-valuemax="100" aria-valuenow="82" :tabindex="player ? 0 : -1">
+          <span class="print"><img :src="serverImage" alt="" draggable="false"></span>
+          <span class="endpoint">server<em>drag to move</em></span>
+        </div>
       </div>
-      <div v-for="(vein, i) in veins" :key="vein.name" class="caption" :class="{ bottom: i === 1 }">
-        <strong>{{ vein.name }}</strong>
-        <span>{{ vein.how }}</span>
-        <ol>
-          <li v-for="(name, n) in steps" :key="name" :data-state="state(lanes[i], n)">{{ name }}</li>
-        </ol>
-        <output aria-live="off">{{ outcome(lanes[i]) }}</output>
+      <div v-for="(name, i) in names" :key="name" class="caption" :class="{ bottom: i === 1 }">
+        <strong>{{ name }}</strong>
+        <span class="status">
+          <svg v-if="lanes[i]?.done" class="photo" viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#fff1dc" d="M1 1h38v38H1z"/>
+            <path fill="#e8324c" d="M4 4h32v27H4z"/>
+            <circle cx="25" cy="12" r="5" fill="#fff1dc"/>
+            <path fill="#210812" d="M4 29l10-15 10 12 6-7 6 8v4H4z"/>
+            <path fill="#fff1dc" d="m10 20 4-6 5 6-4-2-1 2-1-2z"/>
+          </svg>
+          <svg v-else-if="lanes[i]" class="wait" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="16" cy="16" r="13"/><path d="M16 16h8"/><path d="M16 17V6"/>
+          </svg>
+          <output aria-live="off">
+            <template v-if="lanes[i]?.done"><span>photo in</span> {{ count(lanes[i]!.trips) }}</template>
+            <template v-else-if="lanes[i]"><span>trip {{ lanes[i]!.trips + 1 }}</span> of {{ results[i]!.trips }}</template>
+          </output>
+        </span>
       </div>
+      <span class="announcement" aria-live="polite">{{ announcement }}</span>
     </div>
   </figure>
 </template>

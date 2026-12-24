@@ -5,7 +5,7 @@ import { Heart } from "./heart.ts";
 import { race, type Cell, type Lane, type Status } from "./race.ts";
 import { renderer } from "./renderer.ts";
 import { controls } from "./controls.ts";
-import { clamp, Rope } from "./rope.ts";
+import { Rope } from "./rope.ts";
 
 export type View = {
   stage: HTMLElement;
@@ -13,11 +13,12 @@ export type View = {
   heart: HTMLElement;
   server: HTMLElement;
   cells: HTMLElement;
-  report: (lanes: Status[]) => void;
+  report: (lanes?: Status[]) => void;
 };
 
 export async function mount(view: View, signal: AbortSignal) {
   const { stage, canvas, heart, cells } = view;
+  const illustration = heart.querySelector<HTMLElement>(".print")!;
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl) return;
   const replay = await instantiate(fetch(wasm, { signal }));
@@ -38,13 +39,14 @@ export async function mount(view: View, signal: AbortSignal) {
   function present() {
     view.report(lanes.map((lane) => lane.status));
     const live = new Set<Cell>();
-    lanes.forEach(({ flight }, index) => {
+    lanes.forEach(({ flight }) => {
       for (const cell of flight?.cells ?? []) {
         live.add(cell);
-        if (words.has(cell) || cell.says === "") continue;
+        if (words.has(cell) || !cell.number) continue;
         const word = document.createElement("span");
-        word.dataset.lane = String(index);
-        word.textContent = cell.says;
+        word.hidden = true;
+        if (cell.frame.to === "client") word.className = "reply";
+        word.textContent = String(cell.number);
         words.set(cell, word);
         cells.append(word);
       }
@@ -57,13 +59,13 @@ export async function mount(view: View, signal: AbortSignal) {
   }
 
   function press() {
-    beating.press();
-    sound.pump();
-    if (lanes.every((lane) => lane.done)) {
+    if (gl?.isContextLost()) return;
+    if (!motion.matches && beating.press()) sound.pump();
+    if (lanes.every((lane) => lane.status.done)) {
       lanes = race(replay);
       rush = 0;
       present();
-    } else rush = Math.min(rush + 0.5, 2);
+    } else rush = Math.min(rush + .12, .42);
     wake();
   }
 
@@ -76,7 +78,7 @@ export async function mount(view: View, signal: AbortSignal) {
     rush *= Math.exp(-0.9 * dt);
     if (!still) beating.update(dt);
     const time = still ? 0 : clock;
-    heart.style.transform = still ? "" : `scale(${1 - beating.squeeze}) rotate(${beating.squeeze * -14}deg)`;
+    illustration.style.transform = still ? "" : `scale(${1 - beating.squeeze}) rotate(${beating.squeeze * -14}deg)`;
     const { size } = input;
     const duration = 1.4 + size.distance * 1.6;
     for (const lane of lanes) {
@@ -96,32 +98,39 @@ export async function mount(view: View, signal: AbortSignal) {
     lanes.forEach(({ flight }, i) => {
       const rope = ropes[i]!;
       if (flight === undefined) return;
-      const progress = still ? (Math.floor(flight.progress * 6) + .5) / 6 : flight.progress;
-      const gap = Math.min(.175, Math.max(46, size.radius * 3.45) / size.span);
-      const middle = (flight.cells.length - 1) / 2;
-      const spacing = Math.min(gap, progress, 1 - progress);
+      const progress = still ? .5 : flight.progress;
+      const gap = size.radius * 3.7 / size.span;
       flight.cells.forEach((cell, j) => {
         const reply = cell.frame.to === "client";
-        const pos = progress + spacing * (middle - j);
-        const p = rope.at(reply ? 1 - pos : pos);
+        const pos = progress * (1 + gap * (flight.cells.length - 1)) - j * gap;
         const word = words.get(cell);
+        const t = reply ? 1 - pos : pos;
         if (word) {
-          word.style.transform = `translate(${p.x}px,${p.y}px)`;
-          word.style.opacity = String(clamp(Math.min(pos, 1 - pos) * 12 - 0.4, 0, 1));
+          const along = size.start + t * size.span;
+          word.hidden = along < size.clearOfHeart || along > size.clearOfServer;
         }
+        if (t < 0 || t > 1) return;
+        const p = rope.at(t);
+        if (word && !word.hidden) word.style.transform = `translate(${p.x}px,${p.y}px)`;
         const radius = size.radius * (cell.frame.label === "Finish" ? .67 : 1.66);
         draw.cell(p, radius, time * 2.7 + j * 2 + i, reply);
       });
     });
     if (!stage.hasAttribute("data-ready")) stage.dataset.ready = "";
-    if (!still || lanes.some((lane) => lane.flight)) wake();
+    if (!still || lanes.some(lane => lane.flight)) wake();
     else previous = 0;
   }
 
-  function wake() {
-    if (!frame && visible && !document.hidden && !gl?.isContextLost() && !signal.aborted) frame = requestAnimationFrame(paint);
+  function wake(resized = false) {
+    if (!visible || document.hidden || gl?.isContextLost() || signal.aborted) return;
+    if (stage.hasAttribute("data-paused")) delete stage.dataset.paused;
+    if (resized) {
+      cancelAnimationFrame(frame);
+      paint(previous);
+    } else if (!frame) frame = requestAnimationFrame(paint);
   }
   function pause() {
+    stage.dataset.paused = "";
     cancelAnimationFrame(frame);
     previous = frame = 0;
   }
@@ -130,18 +139,25 @@ export async function mount(view: View, signal: AbortSignal) {
     e.preventDefault();
     pause();
     delete stage.dataset.ready;
+    view.report();
+    stage.inert = true;
   }, { signal });
   canvas.addEventListener("webglcontextrestored", () => {
     draw = renderer(gl);
+    stage.inert = false;
+    present();
     wake();
   }, { signal });
   document.addEventListener("visibilitychange", () => document.hidden ? pause() : wake(), { signal });
-  motion.addEventListener("change", wake, { signal });
+  motion.addEventListener("change", () => wake(), { signal });
   const visibility = new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting;
     if (!visible) pause();
     else if (lanes.length === 0 && !motion.matches) press();
-    else wake();
+    else if (!gl.isContextLost()) {
+      present();
+      wake();
+    }
   });
   visibility.observe(stage);
   signal.addEventListener("abort", () => {

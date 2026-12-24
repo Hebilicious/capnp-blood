@@ -7,19 +7,19 @@ type Gesture =
   | { kind: "drag"; pointer: number; origin: number; distance: number }
   | { kind: "pluck"; pointer: number; origin: number; rope: Rope; t: number };
 
-export function controls({ stage, canvas, server }: View, ropes: Rope[], signal: AbortSignal, wake: () => void) {
+export function controls({ stage, canvas, server, heart }: View, ropes: Rope[], signal: AbortSignal, wake: (resize?: boolean) => void) {
   let gesture: Gesture = { kind: "free" };
   let distance = .82;
-  let size = layout(stage.clientWidth, stage.clientHeight, distance);
+  let size: ReturnType<typeof layout>;
 
-  function measure() {
-    size = layout(stage.clientWidth, stage.clientHeight, distance);
-    const { vertical, end } = size;
-    stage.style.setProperty("--cell", size.radius * 1.66 + "px");
-    server.style.setProperty("--end", end + "px");
+  function measure(resized = false) {
+    stage.style.setProperty("--distance", String(distance));
+    size = layout(stage, heart, server, distance);
+    const { vertical } = size;
+    stage.style.setProperty("--digit", size.digit + "px");
     server.setAttribute("aria-valuenow", String(Math.round(distance * 100)));
     server.setAttribute("aria-orientation", vertical ? "vertical" : "horizontal");
-    wake();
+    wake(resized);
   }
 
   const along = (e: PointerEvent) => size.vertical ? e.clientY : e.clientX;
@@ -31,7 +31,7 @@ export function controls({ stage, canvas, server }: View, ropes: Rope[], signal:
     const offset = across(e) - (size.vertical ? rect.left : rect.top);
     const rope = ropes.find(r => {
       const p = r.at(t);
-      return Math.abs((size.vertical ? p.x : p.y) - offset) < size.radius + 10;
+      return Math.abs((size.vertical ? p.x : p.y) - offset) < Math.max(22, size.radius + 10);
     });
     if (rope) return { rope, t };
   }
@@ -56,9 +56,12 @@ export function controls({ stage, canvas, server }: View, ropes: Rope[], signal:
     } else if (gesture.pointer === e.pointerId) {
       if (gesture.kind === "drag") {
         const length = size.vertical ? size.height : size.width;
-        distance = clamp(gesture.distance + (along(e) - gesture.origin) / (.34 * length), 0, 1);
+        distance = clamp(gesture.distance + (along(e) - gesture.origin) / ((size.vertical ? .18 : .24) * length), 0, 1);
         measure();
-      } else gesture.rope.pull(gesture.t, clamp(across(e) - gesture.origin, -size.cross * .42, size.cross * .42));
+      } else {
+        gesture.rope.pull(gesture.t, clamp(across(e) - gesture.origin, -size.cross * .42, size.cross * .42));
+        wake();
+      }
     }
   }, { signal });
   stage.addEventListener("lostpointercapture", e => {
@@ -76,7 +79,7 @@ export function controls({ stage, canvas, server }: View, ropes: Rope[], signal:
     measure();
   }, { signal });
 
-  const resize = new ResizeObserver(measure);
+  const resize = new ResizeObserver(() => measure(true));
   resize.observe(stage);
   signal.addEventListener("abort", () => resize.disconnect());
   measure();

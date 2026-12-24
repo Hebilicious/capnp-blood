@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://capnp-blood.hebilicious.workers.dev">
-    <img src="site/art/banner.svg" alt="capnp: Cap'n Proto for Blood. A client sends Bootstrap and two pipelined Calls in one burst, and the server answers all three in one round trip." width="100%">
+    <img src="site/art/banner.svg" alt="Cap'n Proto for Blood. An app gets a photo from a server: 3 trips when it waits for each answer, 1 trip when it asks for all three at once." width="100%">
   </a>
 </p>
 
@@ -10,13 +10,13 @@
   <a href="https://github.com/Hebilicious/capnp-blood/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
   <a href="https://blood-lang.org"><img alt="Blood version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FHebilicious%2Fcapnp-blood%2Fmain%2F.prototools&query=%24.blood&label=Blood&color=dc1f3a&labelColor=090909"></a>
   <a href="package.blood"><img alt="No dependencies, no capabilities" src="https://img.shields.io/badge/deps%20%5B%5D-caps%20%5B%5D-dc1f3a?labelColor=090909"></a>
-  <a href="https://capnp-blood.hebilicious.workers.dev/docs/#limits"><img alt="Tested against the C++ capnp tool" src="https://img.shields.io/badge/interop-C%2B%2B%20capnp-dc1f3a?labelColor=090909"></a>
+  <a href="#verification--reference-interop"><img alt="Tested against the C++ capnp tool" src="https://img.shields.io/badge/interop-C%2B%2B%20capnp-dc1f3a?labelColor=090909"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
 </p>
 
 # capnp-blood
 
-Cap'n Proto in pure Blood: the wire format, framing, canonicalization and a Level 1 two-party RPC runtime, for Blood `0.0.21`. Read the [documentation](https://capnp-blood.hebilicious.workers.dev) to get started.
+Binary messages and remote calls for the [Blood](https://blood-lang.org) programming language, with no dependencies and no I/O. You need Blood `0.0.21`. See the [demo](https://capnp-blood.hebilicious.workers.dev) and the [docs](https://capnp-blood.hebilicious.workers.dev/docs/).
 
 ## Packages
 

@@ -5,20 +5,24 @@ export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.mi
 export type Point = { x: number; y: number };
 export type Layout = ReturnType<typeof layout>;
 
-export function layout(width: number, height: number, distance: number) {
-  const vertical = width < 620;
-  const length = vertical ? height : width;
+export function layout(stage: HTMLElement, heart: HTMLElement, server: HTMLElement, distance: number) {
+  const { width, height } = stage.getBoundingClientRect();
+  const vertical = width < height;
   const cross = (vertical ? width : height) / 2;
-  const heart = Math.min(length * .246, 360, vertical ? Infinity : height * .7);
-  const server = Math.min(length * .153, 220, vertical ? Infinity : height * .5);
-  const start = heart * .71;
-  const end = length - server * (vertical ? 1.16 : 1.02) - (1 - distance) * length * .34;
-  const span = end + server * .15 - start;
-  const radius = Math.min(29, length * .025, vertical ? Infinity : height * .07);
+  const start = heart.offsetWidth * (vertical ? .82 : .71);
+  const end = vertical ? server.offsetTop : server.offsetLeft;
+  const span = end + server.offsetWidth * .15 - start;
+  const radius = Math.max(7, Math.min(cross * .17, span * .058));
+  const digit = Math.max(12, radius * 1.36);
+  const clearOfHeart = (vertical ? heart.offsetHeight : heart.offsetWidth) + digit * .6;
+  const clearOfServer = end - digit * .6;
   const point = (along: number, offset: number) => vertical
     ? { x: cross + offset, y: along }
     : { x: along, y: cross + offset };
-  return { vertical, width, height, heart, server, start, end, span, radius, distance, cross, point };
+  return {
+    vertical, width, height, heart: heart.offsetWidth, server: server.offsetWidth,
+    start, span, radius, distance, cross, point, digit, clearOfHeart, clearOfServer,
+  };
 }
 
 export class Rope {
@@ -53,17 +57,15 @@ export class Rope {
     if (!held && !still && dt) this.integrate(dt, size.distance);
     const { start, span, heart, server, cross, point, distance } = size;
     const sign = lane ? 1 : -1;
-    const amplitude = Math.min(cross * .24, span * .1) * (1.35 - distance);
-    const bend = cross * .17 + amplitude * 1.16;
-    // Room outside the vessel for a cell, its word and the caption.
-    const room = cross - heart * .13 - size.radius * 1.66 - 72;
-    const slack = size.vertical ? 1 : clamp(room / bend, 0, 1);
+    const amplitude = cross * (.2 - distance * .1) * Math.min(1, time);
+    const margin = size.radius * 1.78;
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
       const bow = sin(PI * t) ** 1.5;
-      const base = sign * ((1 - t) * heart * .16 + t * server * .345);
+      const base = (1 - t) * heart * .16 + t * server * .345;
       const wave = sin(t * 3.16 * PI + lane * 1.9 + time * .33) + .16 * sin(t * 6 * PI - time * .62);
-      const offset = base + slack * bow * (sign * cross * .17 + amplitude * wave) + (still ? 0 : this.displacement[i]!);
+      const arc = base + bow * (cross * .56 - base + amplitude * wave);
+      const offset = sign * clamp(arc + (still ? 0 : sign * this.displacement[i]!), margin, cross - margin);
       this.path[i] = point(start + span * t, offset);
     }
   }

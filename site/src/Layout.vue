@@ -13,14 +13,9 @@ const page = usePage();
     <a class="github" href="https://github.com/Hebilicious/capnp-blood">GitHub</a>
     <SoundToggle />
   </header>
-  <div class="body" :data-home="page.path === '/' ? '' : undefined">
-    <aside v-if="page.path === '/docs/'" class="toc" aria-label="On this page">
-      <a v-for="heading in page.headings" :key="heading.slug" :href="`#${heading.slug}`">{{ heading.title }}</a>
-    </aside>
-    <main id="content" class="content" tabindex="-1">
-      <RouterView />
-    </main>
-  </div>
+  <main id="content" tabindex="-1" :data-home="page.path === '/' ? '' : undefined">
+    <RouterView />
+  </main>
   <footer class="footer">
     <a href="https://github.com/Hebilicious/capnp-blood/blob/main/LICENSE">MIT license</a>
     <a href="https://capnproto.org">Cap'n Proto</a>

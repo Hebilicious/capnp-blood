@@ -4,6 +4,8 @@ import cssforge from "@hebilicious/cssforge-unplugin/vite";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
 import { siteFiles, vaporpress } from "vaporpress/vite";
+import { race } from "./src/vein/race.ts";
+import { instantiate } from "./src/wire.ts";
 import { highlight } from "./src/highlight.ts";
 
 const path = (file: string) => fileURLToPath(new URL(file, import.meta.url));
@@ -17,10 +19,17 @@ const capture = (file: string, pattern: RegExp) => {
 const inserts = {
   "%CAPNP_VERSION%": capture("../package.blood", /version:\s*"([^"]+)"/),
   "%BLOOD_VERSION%": capture("../.prototools", /^blood = "([^"]+)"/m),
-  "%GET_PHOTO%": capture("vein/src/vein.blood", /^(fn get_photo[\s\S]*?^\})$/m),
 };
 
+const replay = await instantiate(readFileSync(path("src/vein.wasm")));
+const results = race(replay).map(lane => {
+  while (lane.flight) lane.advance(1);
+  if (!lane.status.done) throw new Error("The demo did not return a photo.");
+  return lane.status;
+});
+
 export default defineConfig({
+  define: { __VEIN_RESULTS__: JSON.stringify(results) },
   plugins: [
     cssforge({ config: path("cssforge.config.ts") }),
     vaporpress({

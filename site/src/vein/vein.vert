@@ -16,7 +16,7 @@ void main() {
   vec3 p = position;
   surface = detail;
   if (shape == 1) {
-    mat2 tilt = rotate(.78 + .52 * sin(pose.w));
+    mat2 tilt = rotate(.32 + .23 * sin(pose.w));
     mat2 roll = rotate(.65 * pose.w);
     p.yz = tilt * p.yz;
     surface.yz = tilt * surface.yz;
