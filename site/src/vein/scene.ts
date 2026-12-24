@@ -1,7 +1,8 @@
 import { sound } from "../sound.ts";
 import { instantiate } from "../wire.ts";
 import wasm from "../vein.wasm?url";
-import { catchCell, changed, pump, type Cell, type Lane, type Race } from "./race.ts";
+import { Heart } from "./heart.ts";
+import { catchCell, changed, over, pump, speech, type Cell, type Race, type Status } from "./race.ts";
 import { renderer } from "./renderer.ts";
 import { controls } from "./controls.ts";
 import { Rope } from "./rope.ts";
@@ -12,14 +13,8 @@ export type View = {
   heart: HTMLElement;
   server: HTMLElement;
   cells: HTMLElement;
-  report: (labels: string[]) => void;
+  report: (lanes: Status[]) => void;
   inspect: (cell: Cell) => void;
-};
-
-const label = (lane: Lane) => {
-  if (lane.flight.kind === "clot") return lane.flight.reason;
-  const trips = lane.trips ? `${lane.trips} round trip${lane.trips === 1 ? "" : "s"}` : "";
-  return lane.answer === undefined ? trips : `“${lane.answer}” · ${trips}`;
 };
 
 export async function mount(view: View, signal: AbortSignal) {
@@ -33,8 +28,9 @@ export async function mount(view: View, signal: AbortSignal) {
   let race: Race = { kind: "idle" };
   const ropes = [new Rope(), new Rope()];
   const targets = new Map<Cell, HTMLButtonElement>();
+  const beating = new Heart();
   let clock = 0;
-  let lastPump = -10;
+  let rush = 0;
   let frame = 0;
   let previous = 0;
   let visible = false;
@@ -42,7 +38,7 @@ export async function mount(view: View, signal: AbortSignal) {
 
   function present() {
     if (race.kind === "idle") return;
-    view.report(race.lanes.map(label));
+    view.report(race.lanes.map((lane) => lane.status));
     const live = new Set<Cell>();
     race.lanes.forEach(({ flight }, index) => {
       if (flight.kind !== "moving") return;
@@ -51,8 +47,12 @@ export async function mount(view: View, signal: AbortSignal) {
         if (targets.has(cell)) continue;
         const button = document.createElement("button");
         button.type = "button";
-        const position = flight.cells.length > 1 ? ` · ${j + 1} of ${flight.cells.length}` : "";
-        button.setAttribute("aria-label", `Catch ${cell.frame.label} · ${index ? "pipelined" : "sequential"}${position}`);
+        button.dataset.lane = String(index);
+        const from = `${index ? "all at once" : "one at a time"}, ${j + 1} of ${flight.cells.length}`;
+        button.setAttribute("aria-label", `Catch ${cell.says ? `“${cell.says}”` : cell.frame.label}, ${from}`);
+        const words = document.createElement("span");
+        words.textContent = cell.says;
+        button.append(words);
         // A cell moves far enough during a press to miss the click, so the press itself stops it.
         button.addEventListener("pointerdown", (e) => {
           if (e.button !== 0) return;
@@ -80,15 +80,21 @@ export async function mount(view: View, signal: AbortSignal) {
   }
 
   function press() {
-    race = pump(replay);
-    lastPump = clock;
+    beating.press();
     sound.pump();
-    present();
+    if (over(race)) {
+      race = pump(replay);
+      rush = 0;
+      present();
+    } else rush = Math.min(rush + 0.7, 2.8);
     wake();
   }
 
   function release() {
     if (race.kind !== "caught") return;
+    const { cell } = race;
+    const words = targets.get(cell)?.firstElementChild;
+    if (words) words.textContent = speech(cell);
     race = { kind: "running", lanes: race.lanes };
     heart.focus({ preventScroll: true });
     wake();
@@ -99,20 +105,21 @@ export async function mount(view: View, signal: AbortSignal) {
     const dt = previous ? Math.min(.08, (now - previous) / 1000) : 0;
     previous = now;
     const paused = race.kind === "caught" || cells.contains(document.activeElement);
-    if (!paused) clock += dt;
     const still = motion.matches;
+    if (!paused) {
+      clock += dt * (1 + rush);
+      rush *= Math.exp(-0.9 * dt);
+      if (!still) beating.update(dt);
+    }
     const time = still ? 0 : clock;
-    const age = clock - lastPump;
-    const pulse = age < 1.3 ? age : clock % 1.86;
-    const beat = Math.exp(-(((pulse - .12) * 13) ** 2)) + .55 * Math.exp(-(((pulse - .34) * 17) ** 2));
-    heart.style.transform = still ? "" : `scale(${1 - beat * (age < 1 ? .13 : .04)}) rotate(${beat * -2}deg)`;
+    heart.style.transform = still ? "" : `scale(${1 - beating.squeeze}) rotate(${beating.squeeze * -14}deg)`;
     const lanes = race.kind === "idle" ? [] : race.lanes;
     const { size } = input;
     const duration = .86 + size.distance * .99;
     if (!paused) {
       for (const [i, lane] of lanes.entries()) {
         const batch = lane.flight;
-        lane.advance(dt / duration);
+        lane.advance((dt * (1 + rush)) / duration);
         if (lane.flight !== batch) {
           if (lane.flight.kind === "clot") {
             sound.clot();
@@ -126,7 +133,7 @@ export async function mount(view: View, signal: AbortSignal) {
     ropes.forEach((rope, i) => {
       const grip = input.grip(rope);
       rope.update(size, i, time, paused ? 0 : dt, grip !== undefined, still);
-      const wave = still ? (grip ?? -1) : pulse * 1.35;
+      const wave = still ? (grip ?? -1) : beating.pulse;
       draw.vessel(rope, size, time, wave, lanes[i]?.flight.kind === "clot");
     });
     lanes.forEach(({ flight }, i) => {

@@ -15,19 +15,21 @@ const blood = new RegExp(
   "g",
 );
 
-const paint = (code: string) => {
+const paint = (code: string, marked: string | undefined) => {
   let html = "";
   let end = 0;
+  const plain = (text: string) => (marked === undefined ? escape(text) : escape(text).replaceAll(new RegExp(`\\b${marked}\\b`, "g"), "<mark>$&</mark>"));
   for (const match of code.matchAll(blood)) {
     const kind = Object.entries(match.groups ?? {}).find(([, text]) => text !== undefined)?.[0];
-    html += `${escape(code.slice(end, match.index))}<span class="tk-${kind}">${escape(match[0])}</span>`;
+    html += `${plain(code.slice(end, match.index))}<span class="tk-${kind}">${escape(match[0])}</span>`;
     end = match.index + match[0].length;
   }
-  return html + escape(code.slice(end));
+  return html + plain(code.slice(end));
 };
 
-export const highlight = (code: string, language: string): string => {
+/** `mark=name` after the language stamps each use of that name. */
+export const highlight = (code: string, language: string, meta: string): string => {
   const source = code.replace(/\n$/, "");
-  const html = language === "blood" ? paint(source) : escape(source);
+  const html = language === "blood" ? paint(source, /mark=(\w+)/.exec(meta)?.[1]) : escape(source);
   return `<div class="code" data-language="${escape(language)}"><button class="copy-code" type="button">copy</button><pre tabindex="0"><code>${html}</code></pre></div>`;
 };

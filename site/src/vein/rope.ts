@@ -9,12 +9,12 @@ export function layout(width: number, height: number, distance: number) {
   const vertical = width < 620;
   const length = vertical ? height : width;
   const cross = (vertical ? width : height) / 2;
-  const heart = Math.min(length * .246, 310);
-  const server = Math.min(length * .153, 190);
+  const heart = Math.min(length * .246, 360, vertical ? Infinity : height * .7);
+  const server = Math.min(length * .153, 220, vertical ? Infinity : height * .5);
   const start = heart * .71;
   const end = length - server * (vertical ? 1.16 : 1.02) - (1 - distance) * length * .34;
   const span = end + server * .15 - start;
-  const radius = Math.min(25, length * .025);
+  const radius = Math.min(29, length * .025, vertical ? Infinity : height * .07);
   const point = (along: number, offset: number) => vertical
     ? { x: cross + offset, y: along }
     : { x: along, y: cross + offset };

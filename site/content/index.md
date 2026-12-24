@@ -1,31 +1,32 @@
 ---
 title: "capnp: Cap'n Proto for Blood"
-description: "A Cap'n Proto implementation in pure Blood: wire format, framing, canonicalization and Level 1 RPC, with no dependencies and no I/O in the core."
+description: "Cap'n Proto lets programs talk to each other. This is the implementation in pure Blood: messages and RPC, with no dependencies and no I/O."
 ---
 
 <script setup>
 import Vein from "../src/components/Vein.vue";
 </script>
 
-<section class="hero">
+<section class="screen">
 
 <h1>Cap'n Proto <span>for Blood</span></h1>
 
-Messages and Level 1 RPC in pure Blood, with no dependencies and no I/O.
-
-</section>
+Cap'n Proto lets programs talk without waiting around. This is the Blood version.
 
 <Vein />
 
-The lower vessel, in Blood:
+</section>
 
-```blood
-let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
-let (_, gate): (u32, capnp.RpcCapHandle) = client.bootstrap()?
-let auth: u32 = client.call(gate, 0x1001u64, 0u16, Vec.new(), Vec.new())?
-let session: capnp.RpcCapHandle = capnp.RpcEndpoint.pipeline(auth, 0u16)
-let work: u32 = client.call(session, 0x1002u64, 1u16, Vec.new(), Vec.new())?
+<section class="proof">
 
-let burst: Vec<Vec<u8>> = client.take_outgoing()
-assert burst.len() == 3u64
+## Use an answer before it arrives
+
+The all-at-once vein runs this function. `room` stands for an answer the server has not sent yet, and you can already call it.
+
+```blood mark=room
+%ASK_ALL_AT_ONCE%
 ```
+
+Everything you just played with is the real library, compiled to WebAssembly. It has no dependencies and never touches the network: it gives you bytes, and you send them. A damaged message comes back as an error, not a crash.
+
+</section>

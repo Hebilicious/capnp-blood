@@ -9,8 +9,8 @@ priv const OUT_TO_CLIENT: u8 = 2u8
 priv const OUT_RESULT: u8 = 3u8
 priv const OUT_ERROR: u8 = 4u8
 
-priv const PASSWORD: str = "open vein"
-priv const REQUEST: str = "beat"
+priv const DOOR: u64 = 1u64
+priv const ROOM: u64 = 2u64
 priv const REPLY: str = "lub-dub"
 
 priv struct Link {
@@ -21,7 +21,7 @@ priv struct Link {
     session_id: u32,
 }
 
-priv fn text_message(text: str) -> Vec<u8> fails { capnp.CapnpError } {
+fn message(text: str) -> Vec<u8> fails { capnp.CapnpError } {
     let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
     let root: capnp.StructBuilder = b.init_root_struct(0u16, 1u16)?
     root.set_text(mut b, 0u16, text)?
@@ -45,8 +45,8 @@ priv fn label_of(frame: [u8]) -> str {
     try {
         match capnp.decode_rpc_message(frame, capnp.Limits.default())? {
             .Bootstrap { .. } => "Bootstrap",
-            .Call { call } => if call.interface_id == 1u64 { "Call authenticate" } else { "Call work" },
-            .Return { .. } => "Return",
+            .Call { call } => if call.interface_id == DOOR { "Call authenticate" } else { "Call work" },
+            .Return { ret } => if ret.body is .Exception { .. } { "Refusal" } else { "Return" },
             .Finish { .. } => "Finish",
             .Abort { .. } => "Abort",
             _ => "Message",
@@ -65,12 +65,12 @@ priv fn label_of(frame: [u8]) -> str {
     }
 }
 
-priv fn authenticate(mut l: Link, target: capnp.RpcCapHandle) -> u32 fails { capnp.CapnpError } {
-    l.client.call(target, 1u64, 0u16, text_message(PASSWORD)?, Vec.new())?
-}
-
-priv fn work(mut l: Link, target: capnp.RpcCapHandle) fails { capnp.CapnpError } {
-    let _ = l.client.call(target, 2u64, 0u16, text_message(REQUEST)?, Vec.new())?
+fn ask_all_at_once(mut client: capnp.RpcEndpoint) -> Vec<Vec<u8>> fails { capnp.CapnpError } {
+    let (_, door) = client.bootstrap()?
+    let entry = client.call(door, DOOR, 0, message("let me in")?, Vec.new())?
+    let room = capnp.RpcEndpoint.pipeline(entry, 0) // the server has not opened it yet
+    client.call(room, ROOM, 0, message("heartbeat")?, Vec.new())? // ask inside it anyway
+    client.take_outgoing() // three messages, one trip
 }
 
 priv fn serve(mut l: Link) fails { capnp.CapnpError } {
@@ -82,15 +82,15 @@ priv fn serve(mut l: Link) fails { capnp.CapnpError } {
         for ev in events {
             if ev is .IncomingCall { answer_id, export_id, params, send_results_to, .. } {
                 let text: str = read_text(params.view_of())?
-                if export_id == l.gate_id && text == PASSWORD {
+                if export_id == l.gate_id && text == "let me in" {
                     let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
                     let root: capnp.StructBuilder = b.init_root_struct(0u16, 1u16)?
                     root.set_cap(mut b, 0u16, 0u32)?
                     let caps: Vec<capnp.RpcCapHandle> = Vec.with_capacity(1u64)
                     caps.push(capnp.RpcCapHandle.Exported { export_id: l.session_id })
                     l.server.return_results(answer_id, b.to_bytes(), caps, send_results_to)?
-                } else if export_id == l.session_id && text == REQUEST {
-                    l.server.return_results(answer_id, text_message(REPLY)?, Vec.new(), send_results_to)?
+                } else if export_id == l.session_id && text == "heartbeat" {
+                    l.server.return_results(answer_id, message(REPLY)?, Vec.new(), send_results_to)?
                 } else {
                     l.server.return_exception(answer_id, capnp.RpcException.failed("the server does not know \"${text}\""))?
                 }
@@ -110,9 +110,9 @@ priv fn advance(mut l: Link, mut out: Vec<u8>) fails { capnp.CapnpError } {
                             emit(mut out, OUT_RESULT, "", std.bytes.of_str(text))
                         } else if !l.pipelined && caps.get_view(0u64) is .Some(cap) {
                             if question_id == 1u32 {
-                                let _ = authenticate(mut l, cap.to_owned())?
+                                let _ = l.client.call(cap.to_owned(), DOOR, 0u16, message("let me in")?, Vec.new())?
                             } else {
-                                work(mut l, cap.to_owned())?
+                                let _ = l.client.call(cap.to_owned(), ROOM, 0u16, message("heartbeat")?, Vec.new())?
                             }
                         }
                     },
@@ -128,10 +128,12 @@ priv fn advance(mut l: Link, mut out: Vec<u8>) fails { capnp.CapnpError } {
 
 priv fn apply(mut l: Link, op: u8, body: [u8], mut out: Vec<u8>) fails { capnp.CapnpError } {
     if op == OP_START {
-        let (_, gate): (u32, capnp.RpcCapHandle) = l.client.bootstrap()?
         if l.pipelined {
-            let q: u32 = authenticate(mut l, gate)?
-            work(mut l, capnp.RpcEndpoint.pipeline(q, 0u16))?
+            for frame in ask_all_at_once(mut l.client)? {
+                emit(mut out, OUT_TO_SERVER, label_of(frame.view_of()), frame.view_of())
+            }
+        } else {
+            let _ = l.client.bootstrap()?
         }
     } else if op == OP_TO_SERVER {
         l.server.receive_frame(body)

@@ -14,9 +14,10 @@ const capture = (file: string, pattern: RegExp) => {
   return value;
 };
 
-const versions = {
+const inserts = {
   "%CAPNP_VERSION%": capture("../package.blood", /version:\s*"([^"]+)"/),
   "%BLOOD_VERSION%": capture("../.prototools", /^blood = "([^"]+)"/m),
+  "%ASK_ALL_AT_ONCE%": capture("vein/src/vein.blood", /^(fn ask_all_at_once[\s\S]*?^\})$/m),
 };
 
 export default defineConfig({
@@ -30,7 +31,7 @@ export default defineConfig({
       site: "https://capnp-blood.hebilicious.workers.dev",
       markdown: {
         highlight,
-        transformSource: (source) => Object.entries(versions).reduce((text, [name, value]) => text.replaceAll(name, value), source),
+        transformSource: (source) => Object.entries(inserts).reduce((text, [name, value]) => text.replaceAll(name, value), source),
       },
       headHtml: '<meta name="color-scheme" content="dark"><meta name="theme-color" content="#090909"><link rel="icon" href="/favicon.svg" type="image/svg+xml">',
       plugins: [

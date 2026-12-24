@@ -1,6 +1,6 @@
 <script setup lang="ts" vapor>
 import { computed, onMounted, ref, useTemplateRef } from "vue";
-import type { Cell } from "../vein/race.ts";
+import { words as wordsIn, type Cell } from "../vein/race.ts";
 import { sound } from "../sound.ts";
 
 const props = defineProps<{ cell: Cell }>();
@@ -9,7 +9,7 @@ const dialog = useTemplateRef<HTMLDialogElement>("editor");
 const bytes = ref(Array.from(props.cell.frame.bytes));
 const hex = (n: number) => n.toString(16).padStart(2, "0");
 const printable = (n: number) => n >= 32 && n < 127 ? String.fromCharCode(n) : "·";
-const words = computed(() => [...bytes.value.map(printable).join("").matchAll(/[ -~]{3,}/g)]);
+const words = computed(() => wordsIn(bytes.value));
 const inWord = (i: number) => words.value.some(word => i >= word.index && i < word.index + word[0].length);
 const selected = ref(words.value[0]?.index ?? 0);
 
@@ -31,16 +31,22 @@ function navigate(e: KeyboardEvent) {
   grid.querySelectorAll("button")[selected.value]?.focus();
 }
 
+function dismiss(e: MouseEvent) {
+  if (e.target !== dialog.value) return;
+  const { left, right, top, bottom } = dialog.value.getBoundingClientRect();
+  if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dialog.value.close();
+}
+
 onMounted(() => dialog.value?.showModal());
 </script>
 
 <template>
-  <dialog ref="editor" class="editor" aria-labelledby="frame" @close="$emit('release')">
+  <dialog ref="editor" class="editor" aria-labelledby="frame" @click="dismiss" @close="$emit('release')">
     <header>
-      <strong id="frame">{{ cell.frame.label }}</strong>
-      <button type="button" @click="dialog?.close()">Release →</button>
+      <strong id="frame">{{ cell.says ? `“${cell.says}”` : cell.frame.label }}, as bytes</strong>
+      <button type="button" @click="dialog?.close()">Let it go →</button>
     </header>
-    <div>Click a byte to flip one bit. <output>{{ words.join(" ") }}</output></div>
+    <div>Click a letter to change it, then see what the server says. <output>{{ words.join(" ") }}</output></div>
     <div class="hex" @keydown="navigate">
       <button v-for="(byte, i) in bytes" :key="i" type="button" :tabindex="i === selected ? 0 : -1"
         :aria-label="'Byte ' + i + ', ' + hex(byte) + ' ' + printable(byte)"

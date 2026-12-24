@@ -44,8 +44,8 @@ test("a pipelined connection takes one round trip", () => {
 });
 
 test("the server refuses a call whose text changed, and the call pipelined on it", () => {
-  const { outcomes } = run(true, flip("Call authenticate", (bytes) => Buffer.from(bytes).indexOf("open vein")));
-  assert.deepEqual(outcomes, ['the server does not know "Open vein"', 'the server does not know "Open vein"']);
+  const { outcomes } = run(true, flip("Call authenticate", (bytes) => Buffer.from(bytes).indexOf("let me in")));
+  assert.deepEqual(outcomes, ['the server does not know "Let me in"', 'the server does not know "Let me in"']);
 });
 
 test("a frame that does not decode closes the connection", () => {

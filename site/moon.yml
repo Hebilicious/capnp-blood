@@ -23,6 +23,7 @@ tasks:
       - "content/**/*"
       - "public/**/*"
       - "src/**/*"
+      - "vein/src/**/*"
       - "cssforge.config.ts"
       - "package.json"
       - "vite.config.ts"
