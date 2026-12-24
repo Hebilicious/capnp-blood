@@ -1,0 +1,7 @@
+Package {
+    name: "capnp_interop"
+    entry: "capnp_interop.main"
+    deps: [
+        Dep { name: "capnp", source: .Path { path: "../.." } },
+    ]
+}

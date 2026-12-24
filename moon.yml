@@ -7,23 +7,37 @@ tasks:
     description: "Type-check and verify all Blood packages in the workspace."
     command: "blood"
     args: ["--db", ".blood/check", "check"]
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood"]
     toolchains: ["system"]
 
   lint:
-    description: "Lint capnp packages with zero findings allowed."
+    description: "Lint capnp and capnp.io packages with zero findings allowed."
     script: >-
       blood --db .blood/lint check
-      && out="$(blood --db .blood/lint lint capnp)"
+      && out="$(blood --db .blood/lint lint capnp capnp.io)"
       && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
     inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood"]
     toolchains: ["system"]
 
   test:
-    description: "Run all Blood unit, framing, RPC, and reference interop tests."
+    description: "Run all Blood unit, framing, transport, and RPC tests."
     command: "blood"
-    args: ["--db", ".blood/test", "test", "capnp", "-k", "capnp."]
+    args: ["--db", ".blood/test", "test", "capnp", "capnp.io"]
     inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*"]
+    toolchains: ["system"]
+
+  interop:
+    description: "Run bidirectional wire and canonicalization interop tests against the reference capnp C++ CLI."
+    command: "nu"
+    args: ["scripts/test-interop.nu"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-interop.nu"]
+    toolchains: ["system"]
+
+  smoke-install:
+    description: "Verify an external Blood package can consume root capnp via .Git."
+    command: "nu"
+    args: ["scripts/test-git-install.nu"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-git-install.nu"]
     toolchains: ["system"]
 
   kazix:
@@ -34,7 +48,7 @@ tasks:
     toolchains: ["system"]
 
   verify:
-    deps: ["check", "lint", "test", "kazix"]
+    deps: ["check", "lint", "test", "interop", "smoke-install", "kazix"]
     description: "Run all repository verification checks."
     command: "true"
     toolchains: ["system"]

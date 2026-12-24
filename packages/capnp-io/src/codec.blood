@@ -1,0 +1,55 @@
+namespace capnp.io
+
+@derive(std.Eq, std.Copy)
+pub enum FramingMode {
+    Unpacked,
+    Packed,
+}
+
+pub struct FrameCodec {
+    pub mode: FramingMode,
+    pub max_message_bytes: u64,
+    priv unpacked_reader: capnp.UnpackedFrameReader,
+    priv packed_reader: capnp.PackedFrameReader,
+}
+
+pub fn FrameCodec.new(mode: FramingMode, max_message_bytes: u64) -> FrameCodec {
+    FrameCodec {
+        mode,
+        max_message_bytes,
+        unpacked_reader: capnp.UnpackedFrameReader.new(max_message_bytes),
+        packed_reader: capnp.PackedFrameReader.new(max_message_bytes),
+    }
+}
+
+pub fn FrameCodec.encode(c: FrameCodec, unpacked: [u8]) -> Vec<u8> fails { capnp.CapnpError } {
+    let expected_opt: Option<u64> = capnp.inspect_frame_len(unpacked, c.max_message_bytes)?
+    let .Some(expected) = expected_opt else {
+        fail capnp.CapnpError.MalformedFrame { message: "incomplete Cap'n Proto frame" }
+    }
+    if expected != unpacked.len {
+        fail capnp.CapnpError.MalformedFrame { message: "trailing bytes in Cap'n Proto frame" }
+    }
+    match c.mode {
+        .Unpacked => {
+            let out: Vec<u8> = Vec.with_capacity(unpacked.len)
+            out.push_bytes(unpacked)
+            out
+        },
+        .Packed => capnp.pack_frame(unpacked)?,
+    }
+}
+
+pub fn FrameCodec.push_bytes(mut c: FrameCodec, chunk: [u8]) -> Vec<Vec<u8>> fails { capnp.CapnpError } {
+    match c.mode {
+        .Unpacked => c.unpacked_reader.push(chunk)?,
+        .Packed => c.packed_reader.push(chunk)?,
+    }
+}
+
+pub fn FrameCodec.has_pending_bytes(c: FrameCodec) -> bool {
+    match c.mode {
+        .Unpacked => c.unpacked_reader.has_pending_bytes(),
+        .Packed => c.packed_reader.has_pending_bytes(),
+    }
+}

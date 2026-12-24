@@ -1,0 +1,7 @@
+Package {
+    name: "capnp.io"
+    version: "0.0.0"
+    deps: [
+        Dep { name: "capnp", source: .Path { path: "../.." } },
+    ]
+}

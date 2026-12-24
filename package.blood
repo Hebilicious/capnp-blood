@@ -1,5 +1,6 @@
 Package {
     name: "capnp"
     version: "0.0.0"
+    caps: []
     deps: []
 }

@@ -19,6 +19,10 @@ packages {
           path = "package.blood"
           pattern = #"version:\s*"(?<version>[^"]+)""#
         }
+        new PatternVersionFile {
+          path = "packages/capnp-io/package.blood"
+          pattern = #"version:\s*"(?<version>[^"]+)""#
+        }
       }
     }
   }
