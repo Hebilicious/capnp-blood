@@ -696,12 +696,25 @@ test "RPC Finish cancellation, Release, Resolve, Disembargo, stream, and Abort" 
     let root_id: u32 = server.export_cap()
     server.set_bootstrap(root_id)
 
-    let (_, root_cap): (u32, RpcCapHandle) = client.bootstrap()?
+    let (boot_qid, _): (u32, RpcCapHandle) = client.bootstrap()?
     pump_loopback(mut client, mut server)
-    let _ = client.take_events()
+    let root_cap: RpcCapHandle = RpcCapHandle.None
+    for ev in client.take_events() {
+        if ev is .QuestionReturned { question_id, outcome } {
+            if question_id == boot_qid {
+                if outcome is .Results { caps, .. } {
+                    root_cap = caps.get(0u64)?
+                }
+            }
+        }
+    }
+    assert root_cap == RpcCapHandle.Imported { import_id: root_id }
+    assert client.questions.len() == 0u64
     let _ = server.take_events()
+    assert server.answers.len() == 0u64
 
     let q_cancel: u32 = client.call(root_cap, 0x2001u64, 1u16, Vec.new(), Vec.new())?
+    let q_cancel_pipe: u32 = client.call(RpcEndpoint.pipeline(q_cancel, 0u16), 0x2001u64, 9u16, Vec.new(), Vec.new())?
     pump_loopback(mut client, mut server)
     let got_call: bool = false
     for ev in server.take_events() {
@@ -724,6 +737,24 @@ test "RPC Finish cancellation, Release, Resolve, Disembargo, stream, and Abort" 
         }
     }
     assert got_cancel
+    server.return_canceled(q_cancel)?
+    pump_loopback(mut client, mut server)
+    let got_canceled_return: bool = false
+    let got_pipelined_cancel_err: bool = false
+    for ev in client.take_events() {
+        if ev is .QuestionReturned { question_id, outcome } {
+            if question_id == q_cancel && (outcome is .Canceled) {
+                got_canceled_return = true
+            }
+            if question_id == q_cancel_pipe && (outcome is .Exception { .. }) {
+                got_pipelined_cancel_err = true
+            }
+        }
+    }
+    assert got_canceled_return
+    assert got_pipelined_cancel_err
+    assert client.questions.len() == 0u64
+    assert server.answers.len() == 0u64
 
     let promise_id: u32 = server.export_promise()
     let real_id: u32 = server.export_cap()
@@ -923,4 +954,102 @@ test "RPC pipelined calls fail cleanly when Gate refuses with null session" {
     }
     assert start_failed
     assert wait_failed
+}
+
+test "canonicalize_message rejects capability pointers, enforces incremental size limit, and accepts zero-word double-far structs" {
+    let cap_frame: Vec<u8> = hex_to_bytes("000000000200000000000000000001000300000000000000")?
+    let cap_msg: Message = Message.from_bytes(cap_frame.view_of(), Limits.default())?
+    assert canonicalize_message(cap_msg) is .Err(CapnpError.InvalidPointer { .. })
+
+    let dbl_zero_frame: Vec<u8> = hex_to_bytes(
+        "020000000100000002000000010000000600000001000000020000000200000000000000000000000000000000000000",
+    )?
+    let dbl_zero_msg: Message = Message.from_bytes(dbl_zero_frame.view_of(), Limits.default())?
+    let .Ok(dbl_canon) = canonicalize_message(dbl_zero_msg) else {
+        assert false
+        return
+    }
+    assert dbl_canon == hex_to_bytes("0000000001000000fcffffff00000000")?
+
+    let built_dbl: MessageBuilder = MessageBuilder.new()
+    let target_seg: u32 = built_dbl.add_segment()?
+    let _ = built_dbl.init_struct_in_segment(built_dbl.root_pointer(), target_seg, 0u16, 0u16, true)?
+    let built_dbl_msg: Message = Message.from_bytes(built_dbl.to_bytes().view_of(), Limits.default())?
+    let .Ok(built_dbl_canon) = canonicalize_message(built_dbl_msg) else {
+        assert false
+        return
+    }
+    assert built_dbl_canon == hex_to_bytes("0000000001000000fcffffff00000000")?
+
+    let amp: Vec<u8> = Vec.new()
+    let n_ptrs: u32 = 32u32
+    let leaf_words: u32 = 16u32
+    let seg_words: u32 = 1u32 + n_ptrs + leaf_words
+    amp.push_u32_le(0u32)
+    amp.push_u32_le(seg_words)
+    amp.push_u64_le(encode_struct_pointer(0i64, 0u16, n_ptrs.to_u16())?)
+    for i in 0u32..n_ptrs {
+        let off: i64 = (n_ptrs - 1u32 - i).to_i64()
+        amp.push_u64_le(encode_struct_pointer(off, leaf_words.to_u16(), 0u16)?)
+    }
+    for _ in 0u32..leaf_words {
+        amp.push_u64_le(0xdead_beef_cafe_babeu64)
+    }
+    let tight_limits: Limits = Limits {
+        max_message_bytes: 1024u64,
+        traversal_limit_words: 8_388_608u64,
+        nesting_limit: 64u64,
+    }
+    let amp_msg: Message = Message.from_bytes(amp.view_of(), tight_limits)?
+    assert canonicalize_message(amp_msg) is .Err(CapnpError.MessageTooBig { .. })
+}
+
+test "RPC early Finish followed by return_results still returns and balances exports, and completed questions do not leak" {
+    let client: RpcEndpoint = RpcEndpoint.new(Limits.default())
+    let server: RpcEndpoint = RpcEndpoint.new(Limits.default())
+    let root_id: u32 = server.export_cap()
+    server.set_bootstrap(root_id)
+
+    let (boot_qid, _): (u32, RpcCapHandle) = client.bootstrap()?
+    pump_loopback(mut client, mut server)
+    let root_cap: RpcCapHandle = RpcCapHandle.None
+    for ev in client.take_events() {
+        if ev is .QuestionReturned { question_id, outcome } {
+            if question_id == boot_qid {
+                if outcome is .Results { caps, .. } {
+                    root_cap = caps.get(0u64)?
+                }
+            }
+        }
+    }
+    let _ = server.take_events()
+    assert client.questions.len() == 0u64
+    assert server.answers.len() == 0u64
+
+    let raced_export: u32 = server.export_cap()
+    let q_race: u32 = client.call(root_cap, 0x3001u64, 1u16, Vec.new(), Vec.new())?
+    pump_loopback(mut client, mut server)
+    let _ = server.take_events()
+    client.cancel_question(q_race)?
+    pump_loopback(mut client, mut server)
+    let _ = server.take_events()
+    let rb: MessageBuilder = MessageBuilder.new()
+    rb.set_root_cap(0u32)?
+    let rcaps: Vec<RpcCapHandle> = Vec.with_capacity(1u64)
+    rcaps.push(RpcCapHandle.Exported { export_id: raced_export })
+    server.return_results(q_race, rb.to_bytes(), rcaps, RpcSendResultsTo.Caller)?
+    server.drop_export(raced_export)
+    assert !server.has_export(raced_export)
+    pump_loopback(mut client, mut server)
+    let got_raced_return: bool = false
+    for ev in client.take_events() {
+        if ev is .QuestionReturned { question_id, outcome } {
+            if question_id == q_race && (outcome is .Results { .. }) {
+                got_raced_return = true
+            }
+        }
+    }
+    assert got_raced_return
+    assert client.questions.len() == 0u64
+    assert server.answers.len() == 0u64
 }

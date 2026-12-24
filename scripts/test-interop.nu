@@ -92,6 +92,9 @@ def main [] {
     assert-eq $blood_unpacked_from_cpp_multi_pack $cpp_multi "Blood unpack on C++ capnp multi-segment packed frame"
 
     let blood_packed_from_cpp = ($cpp_full | ^$driver pack | into binary)
+    assert-eq $blood_packed_from_cpp $cpp_full_packed "Blood pack vs C++ capnp encode --packed byte-for-byte"
+    let blood_multi_packed_from_cpp = ($cpp_multi | ^$driver pack | into binary)
+    assert-eq $blood_multi_packed_from_cpp $cpp_multi_packed "Blood multi-segment pack vs C++ capnp encode --packed byte-for-byte"
     let cpp_flat_roundtrip = ($blood_packed_from_cpp | ^capnp convert packed:flat | into binary)
     let cpp_full_flat = ($cpp_full | ^capnp convert binary:flat | into binary)
     assert-eq $cpp_flat_roundtrip $cpp_full_flat "Blood pack -> capnp convert packed:flat round-trip"

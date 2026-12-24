@@ -11,20 +11,13 @@ def main [] {
   mkdir ($consumer_dir | path join "src")
 
   try {
-    for item in [
-      "package.blood"
-      "workspace.blood"
-      "src"
-      "packages"
-      "testdata"
-      "LICENSE"
-      "README.md"
-      "AGENTS.md"
-      "CLAUDE.md"
-    ] {
-      let src_path = ($repo_root | path join $item)
-      if ($src_path | path exists) {
-        cp -r $src_path ($upstream_dir | path join $item)
+    let files = (^git -C $repo_root ls-files --cached --others --exclude-standard | lines | where { |p| ($p | str length) > 0 })
+    for rel in $files {
+      let src_path = ($repo_root | path join $rel)
+      let dst_path = ($upstream_dir | path join $rel)
+      if ($src_path | path exists) or ((^test -L $src_path | complete).exit_code == 0) {
+        mkdir ($dst_path | path dirname)
+        ^cp -a $src_path $dst_path
       }
     }
 

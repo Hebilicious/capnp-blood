@@ -11,12 +11,12 @@ tasks:
     toolchains: ["system"]
 
   lint:
-    description: "Lint capnp and capnp.io packages with zero findings allowed."
+    description: "Lint all Blood packages in the workspace with zero findings allowed."
     script: >-
       blood --db .blood/lint check
-      && out="$(blood --db .blood/lint lint capnp capnp.io)"
+      && out="$(blood --db .blood/lint lint capnp capnp.io capnp_interop)"
       && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood"]
+    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood"]
     toolchains: ["system"]
 
   test:
