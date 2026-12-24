@@ -60,6 +60,9 @@ export async function mount(view: View, signal: AbortSignal) {
           button.setPointerCapture(e.pointerId);
         });
         button.addEventListener("pointercancel", release);
+        button.addEventListener("pointerup", (e) => {
+          if (document.elementFromPoint(e.clientX, e.clientY) !== button) release();
+        });
         button.addEventListener("click", () => {
           race = catchCell(race, cell);
           if (race.kind === "caught") view.inspect(cell);
