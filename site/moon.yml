@@ -1,0 +1,54 @@
+language: "typescript"
+layer: "application"
+
+project:
+  title: "capnp-blood site"
+  description: "The homepage and the documentation of capnp-blood, built with vaporpress and deployed on Cloudflare Workers."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  dev:
+    description: "Serve the site with live reload."
+    command: "vite"
+    preset: "server"
+
+  build:
+    description: "Build the site into dist/, and the Build Output of cf into .cloudflare/output/."
+    command: "vite"
+    args: ["build"]
+    inputs:
+      - "$CLOUDFLARE_PREVIEW_BUILD"
+      - "content/**/*"
+      - "public/**/*"
+      - "src/**/*"
+      - "cssforge.config.ts"
+      - "package.json"
+      - "vite.config.ts"
+      - "/package.blood"
+      - "/.prototools"
+      - "/pnpm-lock.yaml"
+    outputs: ["dist/**/*", ".cloudflare/output/**/*"]
+
+  typecheck:
+    description: "Type-check the TypeScript modules and the configuration of the site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["src/**/*.ts", "cssforge.config.ts", "vite.config.ts", "tsconfig.json", "package.json"]
+
+  deploy:
+    description: "Deploy the build in .cloudflare/output/ to production. Workers Builds runs it for main."
+    command: "cf"
+    args: ["deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false
+
+  deploy-preview:
+    description: "Deploy the build in .cloudflare/output/, made with CLOUDFLARE_PREVIEW_BUILD=true, as a Worker Preview named after the branch. Workers Builds runs it for each branch that is not main."
+    command: "cf"
+    args: ["previews", "deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false

@@ -1,0 +1,7 @@
+javascript:
+  inferTasksFromScripts: false
+  packageManager: pnpm
+
+node: {}
+
+pnpm: {}

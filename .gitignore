@@ -3,4 +3,7 @@
 .moon/cache/
 .tmp/
 .worktrees/
+node_modules/
+site/dist/
+site/.cloudflare/
 .DS_Store
