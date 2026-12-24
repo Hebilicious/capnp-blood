@@ -267,3 +267,6 @@ pre {
   .pipeline .peer { font-size: 14px; }
   .pagination { font-size: .85rem; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .sound { display: none; }
+}
