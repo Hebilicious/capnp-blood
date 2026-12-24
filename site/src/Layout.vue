@@ -29,7 +29,7 @@ const next = computed(() => (index.value === -1 ? undefined : docsPages[index.va
       <details class="menu"><summary aria-controls="headings">On this page</summary></details>
       <div id="headings">
         <strong>On this page</strong>
-        <a v-for="heading in page.headings" :key="heading.slug" :class="`level-${heading.level}`" :href="`#${heading.slug}`">{{ heading.title }}</a>
+        <a v-for="heading in page.headings" :key="heading.slug" :href="`#${heading.slug}`">{{ heading.title }}</a>
       </div>
     </aside>
     <main id="content" class="content" tabindex="-1">

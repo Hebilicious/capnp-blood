@@ -1,5 +1,5 @@
 <script setup lang="ts" vapor>
-import { onUnmounted, shallowRef } from "vue";
+import { shallowRef } from "vue";
 
 const audio = shallowRef<AudioContext>();
 
@@ -25,7 +25,6 @@ function click(event: MouseEvent) {
 function mute() {
   document.removeEventListener("click", click);
   document.removeEventListener("visibilitychange", mute);
-  window.removeEventListener("pagehide", mute);
   void audio.value?.close();
   audio.value = undefined;
 }
@@ -37,10 +36,7 @@ function toggle() {
   tone(660, 0.065);
   document.addEventListener("click", click);
   document.addEventListener("visibilitychange", mute);
-  window.addEventListener("pagehide", mute);
 }
-
-onUnmounted(mute);
 </script>
 
 <template>

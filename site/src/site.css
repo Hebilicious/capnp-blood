@@ -18,7 +18,7 @@ a { color: inherit; text-decoration: none; }
 a:hover, button:hover { color: var(--link); }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
 ::selection { background: var(--paper); color: var(--background); }
-:is(h1, h2, h3) { scroll-margin-top: 1rem; }
+:is(h1, h2) { scroll-margin-top: 1rem; }
 #app {
   width: min(78rem, 100% - 2 * var(--gutter));
   min-height: 100svh;
@@ -83,7 +83,6 @@ a:hover, button:hover { color: var(--link); }
 .toc a { display: block; padding: .4rem .75rem; border-left: 1px solid var(--line); }
 .toc a:hover { border-color: currentColor; }
 .toc a:focus-visible { outline-offset: -2px; }
-.toc a.level-3 { padding-left: 1.6rem; }
 .pagination { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 4rem; gap: 1rem; }
 .pagination a[rel=next] { margin-left: auto; text-align: right; }
 .pagination a[rel=prev]::before { content: "←"; margin-right: .8em; }
@@ -99,13 +98,11 @@ h1, h2 {
 }
 h1 { font-size: clamp(3.125rem, 6vw, 5rem); margin-bottom: 1.75rem; }
 h2 { margin: 3.75rem 0 1.25rem; border-top: 1px solid var(--line); padding-top: 2.5rem; }
-h3 { font-size: 1.2rem; color: var(--paper); margin: 2.5rem 0 .75rem; }
-.content :is(p, blockquote, ul, ol, table, .code) { margin: 0 0 1.5rem; }
-.content :is(ul, ol) { padding-left: 1.5rem; }
+.content :is(p, ul, table, .code) { margin: 0 0 1.5rem; }
+.content ul { padding-left: 1.5rem; }
 li + li { margin-top: .625em; }
 li::marker { color: var(--link); }
-blockquote { padding: .75rem 1.25rem; border-left: 3px solid var(--ink); background: var(--surface); }
-blockquote > :last-child, .content > :last-child { margin-bottom: 0; }
+.content > :last-child { margin-bottom: 0; }
 .content a { color: var(--link); text-decoration: underline; text-underline-offset: .25em; }
 .content a:hover { color: var(--paper); }
 table {
@@ -126,7 +123,6 @@ th { color: var(--paper); background: var(--surface); }
   padding: .05em .25em;
   box-decoration-break: clone;
 }
-a code { color: inherit; }
 .code {
   background: var(--surface);
   font-size: .875rem;
@@ -238,11 +234,6 @@ pre {
   .toc .menu { display: none; }
   .toc a { min-height: 44px; }
   .pipeline figcaption { gap: 1rem; }
-  .content p:not(.actions) > a {
-    display: inline-block;
-    line-height: 44px;
-    margin-block: calc(.875em - 22px);
-  }
 }
 @media (max-width: 56rem) {
   #app { max-width: 42rem; }

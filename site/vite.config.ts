@@ -20,7 +20,6 @@ const versions = {
 };
 
 export default defineConfig({
-  build: { assetsInlineLimit: 0 },
   plugins: [
     cssforge({ config: path("cssforge.config.ts") }),
     vaporpress({
