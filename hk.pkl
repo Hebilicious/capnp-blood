@@ -7,4 +7,11 @@ hooks {
       ["conventional-commit"] = Builtins.check_conventional_commit
     }
   }
+  ["post-checkout"] {
+    steps {
+      ["claude-skills"] {
+        check = "mkdir -p .claude && ln -sfn ../.agents/skills .claude/skills"
+      }
+    }
+  }
 }
