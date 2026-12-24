@@ -1,0 +1,195 @@
+namespace capnp.io
+
+priv fn run_pipelined_rpc_round_trip(
+    mut client_tx: FdTransport,
+    mut server_tx: FdTransport,
+) needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
+    let server: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
+    let gate_id: u32 = server.export_cap()
+    server.set_bootstrap(gate_id)
+
+    let (_, gate_cap): (u32, capnp.RpcCapHandle) = client.bootstrap()?
+
+    let auth_b: capnp.MessageBuilder = capnp.MessageBuilder.new()
+    let auth_s: capnp.StructBuilder = auth_b.init_root_struct(0u16, 1u16)?
+    auth_s.set_text(mut auth_b, 0u16, "token-123")?
+    let q_auth: u32 = client.call(gate_cap, 0x1001u64, 0u16, auth_b.to_bytes(), Vec.new())?
+
+    let session_cap: capnp.RpcCapHandle = capnp.RpcEndpoint.pipeline(q_auth, 0u16)
+    let work_b: capnp.MessageBuilder = capnp.MessageBuilder.new()
+    let work_s: capnp.StructBuilder = work_b.init_root_struct(0u16, 1u16)?
+    work_s.set_text(mut work_b, 0u16, "compute.sum")?
+    let q_work: u32 = client.call(session_cap, 0x1002u64, 1u16, work_b.to_bytes(), Vec.new())?
+
+    let handle_cap: capnp.RpcCapHandle = capnp.RpcEndpoint.pipeline(q_work, 0u16)
+    let q_wait: u32 = client.call(handle_cap, 0x1003u64, 0u16, Vec.new(), Vec.new())?
+
+    let sent_burst: u64 = client_tx.flush_endpoint(mut client)?
+    assert sent_burst == 4u64
+
+    for _ in 0u64..4u64 {
+        assert server_tx.pump_endpoint_once(mut server, .Some(2_000_000_000u64))?
+    }
+
+    let session_id: u32 = server.export_cap()
+    let handle_id: u32 = server.export_cap()
+    let handled_auth: bool = false
+    let handled_work: bool = false
+    let handled_wait: bool = false
+    for _ in 0u64..4u64 {
+        let events: Vec<capnp.RpcEvent> = server.take_events()
+        if events.len() == 0u64 {
+            break
+        }
+        for ev in events {
+            if ev is .IncomingCall { answer_id, export_id, method_id, params, send_results_to, .. } {
+                if export_id == gate_id && method_id == 0u16 {
+                    let pm: capnp.Message = capnp.Message.from_bytes(params.view_of(), capnp.Limits.default())?
+                    assert pm.read_root_struct()?.get_text(mut pm, 0u16)? == "token-123"
+                    handled_auth = true
+                    let rb: capnp.MessageBuilder = capnp.MessageBuilder.new()
+                    let rs: capnp.StructBuilder = rb.init_root_struct(0u16, 1u16)?
+                    rs.set_cap(mut rb, 0u16, 0u32)?
+                    let rcaps: Vec<capnp.RpcCapHandle> = Vec.with_capacity(1u64)
+                    rcaps.push(capnp.RpcCapHandle.Exported { export_id: session_id })
+                    server.return_results(answer_id, rb.to_bytes(), rcaps, send_results_to)?
+                } else if export_id == session_id && method_id == 1u16 {
+                    let pm: capnp.Message = capnp.Message.from_bytes(params.view_of(), capnp.Limits.default())?
+                    assert pm.read_root_struct()?.get_text(mut pm, 0u16)? == "compute.sum"
+                    handled_work = true
+                    let rb: capnp.MessageBuilder = capnp.MessageBuilder.new()
+                    let rs: capnp.StructBuilder = rb.init_root_struct(0u16, 1u16)?
+                    rs.set_cap(mut rb, 0u16, 0u32)?
+                    let rcaps: Vec<capnp.RpcCapHandle> = Vec.with_capacity(1u64)
+                    rcaps.push(capnp.RpcCapHandle.Exported { export_id: handle_id })
+                    server.return_results(answer_id, rb.to_bytes(), rcaps, send_results_to)?
+                } else if export_id == handle_id && method_id == 0u16 {
+                    handled_wait = true
+                    let rb: capnp.MessageBuilder = capnp.MessageBuilder.new()
+                    let rs: capnp.StructBuilder = rb.init_root_struct(1u16, 1u16)?
+                    rs.set_u64(mut rb, 0u64, 42u64)?
+                    rs.set_text(mut rb, 0u16, "done-in-1-rtt")?
+                    server.return_results(answer_id, rb.to_bytes(), Vec.new(), send_results_to)?
+                }
+            }
+        }
+    }
+    assert handled_auth
+    assert handled_work
+    assert handled_wait
+
+    let sent_replies: u64 = server_tx.flush_endpoint(mut server)?
+    assert sent_replies == 4u64
+
+    for _ in 0u64..4u64 {
+        assert client_tx.pump_endpoint_once(mut client, .Some(2_000_000_000u64))?
+    }
+
+    let got_wait: bool = false
+    for ev in client.take_events() {
+        if ev is .QuestionReturned { question_id, outcome } {
+            if question_id == q_wait {
+                if outcome is .Results { content, .. } {
+                    let rm: capnp.Message = capnp.Message.from_bytes(content.view_of(), capnp.Limits.default())?
+                    let sr: capnp.StructReader = rm.read_root_struct()?
+                    assert sr.get_u64(rm, 0u64)? == 42u64
+                    assert sr.get_text(mut rm, 0u16)? == "done-in-1-rtt"
+                    got_wait = true
+                }
+            }
+        }
+    }
+    assert got_wait
+}
+
+test "FrameCodec handles unpacked and packed byte-by-byte framing" {
+    let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
+    let root: capnp.StructBuilder = b.init_root_struct(2u16, 1u16)?
+    root.set_u64(mut b, 0u64, 0x0102_0304_0506_0708u64)?
+    root.set_u64(mut b, 8u64, 0u64)?
+    root.set_text(mut b, 0u16, "capnp.io frame codec test")?
+    let frame: Vec<u8> = b.to_bytes()
+
+    let modes: [FramingMode; 2] = [FramingMode.Unpacked, FramingMode.Packed]
+    for mode in modes {
+        let codec: FrameCodec = FrameCodec.new(mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)
+        let wire: Vec<u8> = codec.encode(frame.view_of())?
+        let out: Vec<Vec<u8>> = Vec.new()
+        for i in 0u64..wire.len() {
+            let chunk: Vec<Vec<u8>> = codec.push_bytes(wire.view_range(i, i + 1u64))?
+            for f in move chunk {
+                out.push(move f)
+            }
+        }
+        assert !codec.has_pending_bytes()
+        assert out.len() == 1u64
+        assert out.get(0u64)? == frame
+    }
+}
+
+test "FdTransport Unix socketpair 1-RTT pipelined RPC unpacked and packed" {
+    provide { std.sys.Host } {
+        let modes: [FramingMode; 2] = [FramingMode.Unpacked, FramingMode.Packed]
+        for mode in modes {
+            let (client_tx, server_tx): (FdTransport, FdTransport) = FdTransport.socketpair(mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+            let run_res: Result<(), capnp.CapnpError> = try {
+                run_pipelined_rpc_round_trip(mut client_tx, mut server_tx)?
+                .Ok(())
+            } catch {
+                err => .Err(err),
+            }
+            client_tx.shutdown_and_close()
+            let eof_res: Result<Option<Vec<u8>>, capnp.CapnpError> = try {
+                .Ok(server_tx.recv_frame(.Some(2_000_000_000u64))?)
+            } catch {
+                err => .Err(err),
+            }
+            server_tx.close()
+            run_res?
+            assert eof_res? is .None
+        }
+    }
+}
+
+test "FdTransport TCP loopback RPC round-trip unpacked and packed" {
+    provide { std.sys.Host } {
+        let modes: [FramingMode; 2] = [FramingMode.Unpacked, FramingMode.Packed]
+        for mode in modes {
+            let loopback: std.sys.SocketAddr = std.sys.SocketAddr.V4 {
+                ip: std.sys.Ipv4Addr.from_octets([127u8, 0u8, 0u8, 1u8]),
+                port: 0u16,
+            }
+            let listener: TcpListener = TcpListener.bind(loopback)?
+            defer listener.close()
+            let port: u16 = listener.local_port()?
+            let connect_addr: std.sys.SocketAddr = std.sys.SocketAddr.V4 {
+                ip: std.sys.Ipv4Addr.from_octets([127u8, 0u8, 0u8, 1u8]),
+                port,
+            }
+            let client_tx: FdTransport = FdTransport.connect_tcp(connect_addr, mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+            defer client_tx.shutdown_and_close()
+            let server_tx: FdTransport = listener.accept(mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+            defer server_tx.close()
+            run_pipelined_rpc_round_trip(mut client_tx, mut server_tx)?
+        }
+    }
+}
+
+test "FdTransport Unix domain socket path RPC round-trip" {
+    provide { std.sys.Host } {
+        let dir: std.r#test.TempDir = std.r#test.TempDir.with_prefix("c-")?
+        defer dir.close_quiet()
+        let sock_path: str = std.path.join(dir.path(), "s")
+        let listener: UnixListener = UnixListener.bind(sock_path)?
+        defer listener.close()
+        let modes: [FramingMode; 2] = [FramingMode.Unpacked, FramingMode.Packed]
+        for mode in modes {
+            let client_tx: FdTransport = FdTransport.connect_unix(sock_path, mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+            defer client_tx.shutdown_and_close()
+            let server_tx: FdTransport = listener.accept(mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+            defer server_tx.close()
+            run_pipelined_rpc_round_trip(mut client_tx, mut server_tx)?
+        }
+    }
+}

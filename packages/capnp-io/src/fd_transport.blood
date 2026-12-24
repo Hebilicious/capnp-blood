@@ -1,0 +1,342 @@
+namespace capnp.io
+
+priv const RECV_CHUNK_BYTES: u64 = 16_384u64
+priv const WRITE_POLL_SLICE_NS: u64 = 15_000_000u64
+
+@derive(std.Eq)
+pub enum RecvFrame {
+    Frame { data: Vec<u8> },
+    WouldBlock,
+    Eof,
+}
+
+priv fn poll_fd(
+    bfd: std.os.BorrowedFd,
+    want_read: bool,
+    want_write: bool,
+    timeout_ns: Option<u64>,
+) -> bool needs { std.sys.Poll } fails { capnp.CapnpError } {
+    let interest: std.sys.Interest = if want_read && want_write {
+        std.sys.Interest.of(std.sys.InterestFlag.Readable).with(std.sys.InterestFlag.Writable)
+    } else if want_read {
+        std.sys.Interest.of(std.sys.InterestFlag.Readable)
+    } else {
+        std.sys.Interest.of(std.sys.InterestFlag.Writable)
+    }
+    let poller: std.sys.Poller = try {
+        let p: std.sys.Poller = std.sys.Poll.open()?
+        std.sys.Poll.register_fd(mut p, bfd, std.sys.Token { raw: 1u64 }, interest)?
+        p
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "poll setup failed: ${std.text.show(err)}" },
+    }
+    let events: Vec<std.sys.PollEvent> = Vec.with_capacity(4u64)
+    let count_res: Result<u64, str> = try {
+        .Ok(std.sys.Poll.wait(mut poller, mut events, timeout_ns)?)
+    } catch {
+        err => .Err("poll wait failed: ${std.text.show(err)}"),
+    }
+    let _ = try { std.sys.Poll.close(mut poller)?; true } catch { std.sys.IoError { .. } => false }
+    match count_res {
+        .Ok(n) => n > 0u64,
+        .Err(msg) => fail capnp.CapnpError.IoError { message: msg },
+    }
+}
+
+priv fn send_all_fd(fd: std.os.Fd, data: [u8]) needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    if data.len == 0u64 {
+        return
+    }
+    let tx: std.bytes.Bytes = std.bytes.Bytes.with_capacity(data.len)
+    tx.push_bytes(data)
+    let sent: u64 = 0u64
+    while sent < data.len {
+        let step: Result<u64, std.sys.IoKind> = try {
+            .Ok(std.sys.Net.send_from(fd, tx, sent)?)
+        } catch {
+            std.sys.IoError { kind, .. } => .Err(kind),
+        }
+        match step {
+            .Ok(n) => {
+                if n == 0u64 {
+                    fail capnp.CapnpError.IoError { message: "socket write returned zero bytes" }
+                }
+                sent = sent + n
+            },
+            .Err(std.sys.IoKind.WouldBlock) => {
+                let _ = poll_fd(fd.borrow(), false, true, .Some(WRITE_POLL_SLICE_NS))?
+            },
+            .Err(kind) => {
+                fail capnp.CapnpError.IoError { message: "socket send failed: ${std.text.show(kind)}" }
+            },
+        }
+    }
+}
+
+pub linear struct FdTransport {
+    priv fd: std.os.Fd,
+    priv codec: FrameCodec,
+    priv queue: Vec<Vec<u8>>,
+    priv queue_pos: u64,
+    priv scratch: std.bytes.Bytes,
+    priv eof: bool,
+}
+
+pub fn FdTransport.from_fd(
+    move fd: std.os.Fd,
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> FdTransport needs { std.sys.Net } {
+    let _ = try { std.sys.Net.set_nonblocking(fd, true)?; true } catch { std.sys.IoError { .. } => false }
+    FdTransport {
+        fd,
+        codec: FrameCodec.new(mode, max_message_bytes),
+        queue: Vec.new(),
+        queue_pos: 0u64,
+        scratch: std.bytes.Bytes.with_capacity(RECV_CHUNK_BYTES),
+        eof: false,
+    }
+}
+
+pub fn FdTransport.connect_tcp(
+    addr: std.sys.SocketAddr,
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> FdTransport needs { std.sys.Net } fails { capnp.CapnpError } {
+    let fd: std.os.Fd = try {
+        std.sys.Net.connect(addr, .None)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "TCP connect failed: ${std.text.show(err)}" },
+    }
+    FdTransport.from_fd(move fd, mode, max_message_bytes)
+}
+
+pub fn FdTransport.connect_unix(
+    path: str,
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> FdTransport needs { std.sys.Net, std.sys.Unix } fails { capnp.CapnpError } {
+    let fd: std.os.Fd = try {
+        std.sys.Unix.connect(path)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "Unix connect failed: ${std.text.show(err)}" },
+    }
+    FdTransport.from_fd(move fd, mode, max_message_bytes)
+}
+
+pub fn FdTransport.socketpair(
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> (FdTransport, FdTransport) needs { std.sys.Net, std.sys.Unix } fails { capnp.CapnpError } {
+    let (fd_a, fd_b): (std.os.Fd, std.os.Fd) = try {
+        std.sys.Unix.pair_nonblocking()?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "Unix socketpair failed: ${std.text.show(err)}" },
+    }
+    (
+        FdTransport.from_fd(move fd_a, mode, max_message_bytes),
+        FdTransport.from_fd(move fd_b, mode, max_message_bytes),
+    )
+}
+
+pub fn FdTransport.send_frame(
+    mut t: FdTransport,
+    unpacked_frame: [u8],
+) needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    let encoded: Vec<u8> = t.codec.encode(unpacked_frame)?
+    send_all_fd(t.fd, encoded.view_of())?
+}
+
+priv fn pop_queued_frame(mut t: FdTransport) -> Option<Vec<u8>> {
+    if t.queue_pos >= t.queue.len() {
+        return .None
+    }
+    let idx: u64 = t.queue_pos
+    t.queue_pos = t.queue_pos + 1u64
+    let frame: Vec<u8> = try {
+        std.Vec.replace<Vec<u8>>(mut t.queue, idx, Vec.new())?
+    } catch {
+        std.NotFound { .. } => return .None,
+    }
+    if t.queue_pos == t.queue.len() {
+        t.queue.clear()
+        t.queue_pos = 0u64
+    }
+    .Some(frame)
+}
+
+pub fn FdTransport.try_recv_frame(mut t: FdTransport) -> RecvFrame needs { std.sys.Net } fails { capnp.CapnpError } {
+    if pop_queued_frame(mut t) is .Some(frame) {
+        return RecvFrame.Frame { data: move frame }
+    }
+    if t.eof {
+        if t.codec.has_pending_bytes() {
+            fail capnp.CapnpError.MalformedFrame { message: "EOF with truncated Cap'n Proto frame" }
+        }
+        return RecvFrame.Eof
+    }
+    loop {
+        t.scratch.clear()
+        let rd: Result<u64, std.sys.IoKind> = try {
+            .Ok(std.sys.Net.recv_upto(t.fd, mut t.scratch, RECV_CHUNK_BYTES)?)
+        } catch {
+            std.sys.IoError { kind, .. } => .Err(kind),
+        }
+        match rd {
+            .Ok(0u64) => {
+                t.eof = true
+                if t.codec.has_pending_bytes() {
+                    fail capnp.CapnpError.MalformedFrame { message: "EOF with truncated Cap'n Proto frame" }
+                }
+                return RecvFrame.Eof
+            },
+            .Ok(_) => {
+                let decoded: Vec<Vec<u8>> = t.codec.push_bytes(t.scratch.view_of())?
+                for f in move decoded {
+                    t.queue.push(move f)
+                }
+                if pop_queued_frame(mut t) is .Some(frame) {
+                    return RecvFrame.Frame { data: move frame }
+                }
+            },
+            .Err(std.sys.IoKind.WouldBlock) => {
+                return RecvFrame.WouldBlock
+            },
+            .Err(kind) => {
+                fail capnp.CapnpError.IoError { message: "socket recv failed: ${std.text.show(kind)}" }
+            },
+        }
+    }
+}
+
+pub fn FdTransport.recv_frame(
+    mut t: FdTransport,
+    timeout_ns: Option<u64>,
+) -> Option<Vec<u8>> needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    loop {
+        match t.try_recv_frame()? {
+            .Frame { data } => return .Some(data),
+            .Eof => return .None,
+            .WouldBlock => {
+                let ready: bool = poll_fd(t.fd.borrow(), true, false, timeout_ns)?
+                if !ready && timeout_ns is .Some(_) {
+                    fail capnp.CapnpError.IoError { message: "timed out waiting for Cap'n Proto frame" }
+                }
+            },
+        }
+    }
+}
+
+pub fn FdTransport.flush_endpoint(
+    mut t: FdTransport,
+    mut ep: capnp.RpcEndpoint,
+) -> u64 needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    let outgoing: Vec<Vec<u8>> = ep.take_outgoing()
+    let sent: u64 = 0u64
+    for frame in outgoing {
+        t.send_frame(frame.view_of())?
+        sent = sent + 1u64
+    }
+    sent
+}
+
+pub fn FdTransport.pump_endpoint_once(
+    mut t: FdTransport,
+    mut ep: capnp.RpcEndpoint,
+    timeout_ns: Option<u64>,
+) -> bool needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    let .Some(frame) = t.recv_frame(timeout_ns)? else {
+        return false
+    }
+    ep.receive_frame(frame.view_of())
+    true
+}
+
+pub fn FdTransport.shutdown_write(t: FdTransport) needs { std.sys.Net } fails { capnp.CapnpError } {
+    try {
+        std.sys.Net.shutdown_write(t.fd)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "socket shutdown_write failed: ${std.text.show(err)}" },
+    }
+}
+
+pub fn FdTransport.close(move t: FdTransport) needs { std.sys.Net } {
+    let FdTransport { fd, .. } = move t
+    std.sys.Net.close_quiet(move fd)
+}
+
+pub fn FdTransport.shutdown_and_close(move t: FdTransport) needs { std.sys.Net } {
+    let FdTransport { fd, .. } = move t
+    let _ = try { std.sys.Net.shutdown_write(fd)?; true } catch { std.sys.IoError { .. } => false }
+    std.sys.Net.close_quiet(move fd)
+}
+
+pub linear struct TcpListener {
+    priv fd: std.os.Fd,
+}
+
+pub fn TcpListener.bind(addr: std.sys.SocketAddr) -> TcpListener needs { std.sys.Net } fails { capnp.CapnpError } {
+    let fd: std.os.Fd = try {
+        std.sys.Net.listen(addr, std.sys.ListenOptions { reuse_addr: true, backlog: 128i32 })?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "TCP listen failed: ${std.text.show(err)}" },
+    }
+    TcpListener { fd }
+}
+
+pub fn TcpListener.local_port(l: TcpListener) -> u16 needs { std.sys.Net } fails { capnp.CapnpError } {
+    try {
+        std.sys.Net.local_port(l.fd)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "local_port failed: ${std.text.show(err)}" },
+    }
+}
+
+pub fn TcpListener.accept(
+    l: TcpListener,
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> FdTransport needs { std.sys.Net } fails { capnp.CapnpError } {
+    let client_fd: std.os.Fd = try {
+        std.sys.Net.accept(l.fd)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "TCP accept failed: ${std.text.show(err)}" },
+    }
+    FdTransport.from_fd(move client_fd, mode, max_message_bytes)
+}
+
+pub fn TcpListener.close(move l: TcpListener) needs { std.sys.Net } {
+    let TcpListener { fd } = move l
+    std.sys.Net.close_quiet(move fd)
+}
+
+pub linear struct UnixListener {
+    priv fd: std.os.Fd,
+}
+
+pub fn UnixListener.bind(path: str) -> UnixListener needs { std.sys.Unix } fails { capnp.CapnpError } {
+    let fd: std.os.Fd = try {
+        std.sys.Unix.listen(path, 128i32)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "Unix listen failed: ${std.text.show(err)}" },
+    }
+    UnixListener { fd }
+}
+
+pub fn UnixListener.accept(
+    l: UnixListener,
+    mode: FramingMode,
+    max_message_bytes: u64,
+) -> FdTransport needs { std.sys.Net, std.sys.Unix } fails { capnp.CapnpError } {
+    let client_fd: std.os.Fd = try {
+        std.sys.Unix.accept(l.fd)?
+    } catch {
+        err => fail capnp.CapnpError.IoError { message: "Unix accept failed: ${std.text.show(err)}" },
+    }
+    FdTransport.from_fd(move client_fd, mode, max_message_bytes)
+}
+
+pub fn UnixListener.close(move l: UnixListener) needs { std.sys.Net } {
+    let UnixListener { fd } = move l
+    std.sys.Net.close_quiet(move fd)
+}

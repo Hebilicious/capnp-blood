@@ -1,0 +1,7 @@
+Workspace {
+    members: [
+        ".",
+        "packages/capnp-io",
+        "testdata/interop-driver",
+    ]
+}

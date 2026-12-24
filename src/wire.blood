@@ -1,0 +1,179 @@
+namespace capnp
+
+pub const DEFAULT_MAX_MESSAGE_BYTES: u64 = 8_388_608u64
+pub const DEFAULT_TRAVERSAL_LIMIT_WORDS: u64 = 8_388_608u64
+pub const DEFAULT_NESTING_LIMIT: u64 = 64u64
+pub const MAX_SEGMENTS: u64 = 512u64
+
+pub const ELEM_VOID: u8 = 0u8
+pub const ELEM_BIT: u8 = 1u8
+pub const ELEM_BYTE: u8 = 2u8
+pub const ELEM_TWO_BYTES: u8 = 3u8
+pub const ELEM_FOUR_BYTES: u8 = 4u8
+pub const ELEM_EIGHT_BYTES: u8 = 5u8
+pub const ELEM_POINTER: u8 = 6u8
+pub const ELEM_COMPOSITE: u8 = 7u8
+
+@derive(std.Eq, std.Copy)
+pub struct Limits {
+    pub max_message_bytes: u64 = DEFAULT_MAX_MESSAGE_BYTES,
+    pub traversal_limit_words: u64 = DEFAULT_TRAVERSAL_LIMIT_WORDS,
+    pub nesting_limit: u64 = DEFAULT_NESTING_LIMIT,
+}
+
+pub fn Limits.default() -> Limits {
+    Limits {
+        max_message_bytes: DEFAULT_MAX_MESSAGE_BYTES,
+        traversal_limit_words: DEFAULT_TRAVERSAL_LIMIT_WORDS,
+        nesting_limit: DEFAULT_NESTING_LIMIT,
+    }
+}
+
+@derive(std.Eq)
+pub enum CapnpError {
+    MessageTooBig { message: str },
+    MalformedFrame { message: str },
+    OutOfBounds { message: str },
+    TraversalLimitExceeded,
+    NestingLimitExceeded,
+    InvalidPointer { message: str },
+    InvalidUtf8 { message: str },
+    InvalidArgument { message: str },
+    IoError { message: str },
+    RpcError { message: str },
+}
+
+pub fn CapnpError.message(e: CapnpError) -> str {
+    match e {
+        .MessageTooBig { message } => message.clone(),
+        .MalformedFrame { message } => message.clone(),
+        .OutOfBounds { message } => message.clone(),
+        .TraversalLimitExceeded => "Cap'n Proto traversal limit exceeded",
+        .NestingLimitExceeded => "Cap'n Proto nesting limit exceeded",
+        .InvalidPointer { message } => message.clone(),
+        .InvalidUtf8 { message } => message.clone(),
+        .InvalidArgument { message } => message.clone(),
+        .IoError { message } => message.clone(),
+        .RpcError { message } => message.clone(),
+    }
+}
+
+impl std.Show for CapnpError {
+    fn show(e: CapnpError, mut out: str) {
+        out.push(e.message())
+    }
+}
+
+@derive(std.Eq, std.Copy)
+pub enum DecodedPointer {
+    Null,
+    Struct { offset_words: i64, data_words: u16, ptr_count: u16 },
+    List { offset_words: i64, elem_size: u8, count: u32 },
+    Far { double_far: bool, offset_words: u32, target_segment: u32 },
+    Capability { index: u32 },
+}
+
+pub fn decode_signed_30(word: u64) -> i64 {
+    let raw: u64 = (word >> 2u64) & 0x3fff_ffffu64
+    if raw >= 0x2000_0000u64 {
+        raw.cast_signed() - 0x4000_0000i64
+    } else {
+        raw.cast_signed()
+    }
+}
+
+pub fn encode_signed_30(offset_words: i64) -> u64 fails { CapnpError } {
+    if offset_words < -0x2000_0000i64 || offset_words > 0x1fff_ffffi64 {
+        fail CapnpError.InvalidPointer { message: "pointer offset out of 30-bit signed range" }
+    }
+    let u: u64 = if offset_words < 0i64 {
+        (offset_words + 0x4000_0000i64).cast_unsigned()
+    } else {
+        offset_words.cast_unsigned()
+    }
+    (u & 0x3fff_ffffu64) << 2u64
+}
+
+pub fn decode_pointer_word(word: u64) -> DecodedPointer fails { CapnpError } {
+    if word == 0u64 {
+        return DecodedPointer.Null
+    }
+    let tag: u64 = word & 3u64
+    if tag == 0u64 {
+        DecodedPointer.Struct {
+            offset_words: decode_signed_30(word),
+            data_words: ((word >> 32u64) & 0xffffu64).to_u16(),
+            ptr_count: ((word >> 48u64) & 0xffffu64).to_u16(),
+        }
+    } else if tag == 1u64 {
+        DecodedPointer.List {
+            offset_words: decode_signed_30(word),
+            elem_size: ((word >> 32u64) & 7u64).to_u8(),
+            count: (word >> 35u64).to_u32(),
+        }
+    } else if tag == 2u64 {
+        let double_far: bool = ((word >> 2u64) & 1u64) != 0u64
+        let offset_words: u32 = ((word >> 3u64) & 0x1fff_ffffu64).to_u32()
+        let target_segment: u32 = (word >> 32u64).to_u32()
+        DecodedPointer.Far { double_far, offset_words, target_segment }
+    } else {
+        let kind: u64 = (word >> 2u64) & 0x3fff_ffffu64
+        if kind != 0u64 {
+            fail CapnpError.InvalidPointer { message: "unsupported other pointer kind" }
+        }
+        DecodedPointer.Capability { index: (word >> 32u64).to_u32() }
+    }
+}
+
+pub fn encode_struct_pointer(offset_words: i64, data_words: u16, ptr_count: u16) -> u64 fails { CapnpError } {
+    let off: u64 = encode_signed_30(offset_words)?
+    off | (data_words.to_u64() << 32u64) | (ptr_count.to_u64() << 48u64)
+}
+
+pub fn encode_list_pointer(offset_words: i64, elem_size: u8, count: u32) -> u64 fails { CapnpError } {
+    if elem_size > 7u8 || count > 0x1fff_ffffu32 {
+        fail CapnpError.InvalidPointer { message: "list pointer field out of range" }
+    }
+    let off: u64 = encode_signed_30(offset_words)?
+    1u64 | off | (elem_size.to_u64() << 32u64) | (count.to_u64() << 35u64)
+}
+
+pub fn encode_far_pointer(double_far: bool, offset_words: u32, target_segment: u32) -> u64 fails { CapnpError } {
+    if offset_words > 0x1fff_ffffu32 {
+        fail CapnpError.InvalidPointer { message: "far pointer offset out of 29-bit range" }
+    }
+    let dbl: u64 = if double_far { 4u64 } else { 0u64 }
+    2u64 | dbl | (offset_words.to_u64() << 3u64) | (target_segment.to_u64() << 32u64)
+}
+
+pub fn encode_cap_pointer(index: u32) -> u64 {
+    3u64 | (index.to_u64() << 32u64)
+}
+
+pub fn encode_composite_tag(elem_count: u32, data_words: u16, ptr_count: u16) -> u64 fails { CapnpError } {
+    if elem_count > 0x1fff_ffffu32 {
+        fail CapnpError.InvalidPointer { message: "composite list element count out of range" }
+    }
+    (elem_count.to_u64() << 2u64) | (data_words.to_u64() << 32u64) | (ptr_count.to_u64() << 48u64)
+}
+
+pub fn list_data_bytes(elem_size: u8, count: u32) -> u64 {
+    let n: u64 = count.to_u64()
+    if elem_size == ELEM_VOID {
+        0u64
+    } else if elem_size == ELEM_BIT {
+        (n + 7u64) / 8u64
+    } else if elem_size == ELEM_BYTE {
+        n
+    } else if elem_size == ELEM_TWO_BYTES {
+        n * 2u64
+    } else if elem_size == ELEM_FOUR_BYTES {
+        n * 4u64
+    } else {
+        n * 8u64
+    }
+}
+
+pub fn bytes_to_words_ceil(byte_len: u64) -> u64 {
+    (byte_len + 7u64) / 8u64
+}
