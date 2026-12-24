@@ -8,7 +8,19 @@ export default defineConfig({
         dark: {
           value: {
             site: {
-              value: { background: "#090909", surface: "#141311", line: "#2b2926", text: "#e3e1dd", muted: "#a39f98", accent: "#e8324c", ink: "#dc1f3a" },
+              value: {
+                background: "#090909",
+                surface: "#141312",
+                line: "#34312f",
+                paper: "#f4efe6",
+                text: "#d2cec8",
+                muted: "#a6a19b",
+                accent: "#e8324c",
+                ink: "#dc1f3a",
+                link: "#ff5769",
+                sand: "#e5b587",
+                straw: "#e4cf9c",
+              },
               settings: { variantNameOnly: true },
             },
           },

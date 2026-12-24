@@ -19,7 +19,7 @@ import PipelineDiagram from "../src/components/PipelineDiagram.vue";
 
 <PipelineDiagram />
 
-## Three calls, one round trip
+## Three requests, one round trip
 
 A call returns a promise, and the next call can use that promise as its target before the answer arrives. Here the client asks for the bootstrap capability, authenticates against it, and calls the session it has not received yet. All three frames leave together.
 
