@@ -1,0 +1,79 @@
+.vein { margin-block: 0 3rem; text-align: center; container-type: inline-size; }
+.stage { overflow: clip; overflow-clip-margin: 6px; position: relative; height: clamp(310px, 36cqw, 450px); user-select: none; }
+.stage canvas, .drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage:not([data-ready]) canvas, .stage:not([data-ready]) .cells, [data-ready] .drawing { visibility: hidden; }
+.print { position: absolute; top: 50%; translate: 0 -50%; isolation: isolate; }
+.print img { display: block; width: 100%; }
+.print::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  mask: var(--shape) center/contain no-repeat;
+  background: var(--grain), radial-gradient(#090909 1px, transparent 1.2px) center / 3px 3px;
+  opacity: .52;
+  pointer-events: none;
+}
+.pump { left: 0; width: min(24.6%, 310px); --shape: url("./heart.svg"); }
+.server { left: var(--end, 79%); width: min(15.3%, 190px); --shape: url("./server.svg"); cursor: ew-resize; touch-action: pan-y; }
+.server::before {
+  position: absolute;
+  top: 100%;
+  left: 10%;
+  right: 0;
+  content: "← Server →";
+  font-size: .81rem;
+  color: var(--text);
+}
+.print:hover, .print:focus-visible { filter: brightness(1.25); }
+.pump:focus-visible { outline: 1px dashed var(--paper); border-radius: 50%; }
+.cells button { z-index: 1; position: absolute; inset: 0 auto auto 0; border-radius: 50%; width: var(--target); height: var(--target); cursor: crosshair; }
+.cells button:hover { outline: 1px dashed var(--paper); }
+.caption { position: absolute; left: 17%; right: 13%; top: 0; font-size: .875rem; pointer-events: none; }
+.caption.bottom { top: auto; bottom: 0; }
+.caption button { pointer-events: auto; color: var(--paper); min-height: 44px; text-transform: uppercase; letter-spacing: .12em; }
+.caption button:hover { color: var(--link); }
+.caption output { color: var(--link); background: var(--background); }
+.caption output:not(:empty) { padding: .15rem .6rem; }
+.vein figcaption { color: var(--text); font-size: .9rem; margin-bottom: 1.3rem; text-wrap: balance; }
+.vein figcaption::before { content: "▸ "; color: var(--accent); }
+@container (width < 620px) {
+  .stage { --length: clamp(465px, 60svh, 560px); height: var(--length); }
+  .drawing { width: var(--length); height: 100cqw; inset: 50% auto auto 50%; transform: translate(-50%, -50%) rotate(90deg); }
+  .pump { width: calc(.246 * var(--length)); top: 0; left: 50%; translate: -50% 0; }
+  .server { width: calc(.153 * var(--length)); left: 50%; top: var(--end, 76%); translate: -50% -12%; rotate: 90deg; touch-action: none; cursor: ns-resize; }
+  .server::before { content: "↕ Server"; top: 50%; left: 114%; width: 95px; translate: -50% -50%; rotate: -90deg; white-space: nowrap; }
+  .caption { inset: 0 auto 0 0; writing-mode: vertical-rl; font-size: .8rem; }
+  .caption.bottom { inset: 0 0 0 auto; }
+  .caption button { min-width: 36px; }
+  .caption output:not(:empty) { padding: .45rem 0; }
+  .vein figcaption { margin-bottom: .5rem; }
+}
+.editor {
+  background: var(--background);
+  color: var(--text);
+  width: min(42rem, 96vw);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  padding: .85rem 1.2rem 1.3rem;
+  font-size: .875rem;
+  text-align: left;
+}
+.editor::backdrop { background: #080606a8; }
+.editor[open] { display: flex; flex-direction: column; overflow: hidden; }
+.editor header, .editor header + div { flex: none; }
+.editor header { display: flex; justify-content: space-between; align-items: center; color: var(--paper); }
+.editor header button { min-height: 44px; color: var(--link); }
+.editor output { color: var(--paper); background: #5a121b; }
+.hex { display: grid; overflow-y: auto; overscroll-behavior: contain; grid-template-columns: repeat(16,1fr); margin-top: 1rem; gap: 1px; }
+.hex button { font-size: .82rem; color: var(--muted); line-height: 1.3; min-height: 38px; background: var(--surface); }
+.hex small { display: block; }
+.hex .letter { color: var(--paper); background: #51121c; }
+.hex button:hover { color: var(--paper); background: #383533; }
+.hex button[aria-pressed=true] { background: var(--link); color: var(--background); }
+.hex button:focus-visible { outline-offset: -2px; }
+@media (max-width: 620px) {
+  .hex { grid-template-columns: repeat(8,1fr); }
+  .editor { padding: 0 .6rem .6rem; }
+  .hex button { min-height: 34px; }
+  .editor output { display: block; white-space: pre-wrap; }
+}

@@ -4,24 +4,20 @@ description: "A Cap'n Proto implementation in pure Blood: wire format, framing, 
 ---
 
 <script setup>
-import PipelineDiagram from "../src/components/PipelineDiagram.vue";
+import Vein from "../src/components/Vein.vue";
 </script>
 
 <section class="hero">
 
-# Cap'n Proto for Blood
+<h1>Cap'n Proto <span>for Blood</span></h1>
 
-Messages and Level 1 RPC in pure Blood, with no dependencies and no I/O. CI checks it against the C++ `capnp` tool.
-
-<p class="actions"><a class="primary" href="/docs/">Get started</a> <a href="https://github.com/Hebilicious/capnp-blood">GitHub</a></p>
+Messages and Level 1 RPC in pure Blood, with no dependencies and no I/O.
 
 </section>
 
-<PipelineDiagram />
+<Vein />
 
-## Three requests, one round trip
-
-The client calls a session it has not received yet, so all three frames leave together.
+The lower vessel, in Blood:
 
 ```blood
 let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
