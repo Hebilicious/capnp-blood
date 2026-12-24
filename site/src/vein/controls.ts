@@ -15,7 +15,7 @@ export function controls({ stage, canvas, server }: View, ropes: Rope[], signal:
   function measure() {
     size = layout(stage.clientWidth, stage.clientHeight, distance);
     const { vertical, end } = size;
-    stage.style.setProperty("--target", Math.max(44, size.radius * 3) + "px");
+    stage.style.setProperty("--cell", size.radius * 1.66 + "px");
     server.style.setProperty("--end", end + "px");
     server.setAttribute("aria-valuenow", String(Math.round(distance * 100)));
     server.setAttribute("aria-orientation", vertical ? "vertical" : "horizontal");
@@ -85,10 +85,6 @@ export function controls({ stage, canvas, server }: View, ropes: Rope[], signal:
     get size() { return size; },
     grip(rope: Rope) {
       return gesture.kind === "pluck" && gesture.rope === rope ? gesture.t : undefined;
-    },
-    pluck(i: number) {
-      ropes[i]!.pull(.5, size.radius * 2);
-      sound.pluck(distance);
     },
   };
 }

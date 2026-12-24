@@ -37,8 +37,8 @@ export function renderer(gl: WebGL2RenderingContext) {
   gl.useProgram(program);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const screen = uniform("screen"), clock = uniform("clock"), scale = uniform("scale");
-  const pose = uniform("pose"), shape = uniform("shape"), cold = uniform("cold");
-  const pale = uniform("pale"), infected = uniform("infected"), wave = uniform("wave");
+  const pose = uniform("pose"), shape = uniform("shape");
+  const pale = uniform("pale"), wave = uniform("wave");
   const mesh = disc();
   const staticBuffer = gl.createBuffer();
   const dynamicBuffer = gl.createBuffer();
@@ -70,7 +70,7 @@ export function renderer(gl: WebGL2RenderingContext) {
       gl.uniform1f(scale, ratio);
       gl.uniform1f(clock, time);
     },
-    vessel(rope: Rope, size: Layout, time: number, pulse: number, blocked: boolean) {
+    vessel(rope: Rope, size: Layout, time: number, pulse: number) {
       const { path } = rope;
       let n = 0;
       for (let i = 0; i <= segments; i++) {
@@ -79,7 +79,7 @@ export function renderer(gl: WebGL2RenderingContext) {
         const t = i / segments;
         const beat = .23 / (1 + ((t - pulse) * 15) ** 2);
         const bulge = 1 + .08 * Math.sin(18 * t + time) + .05 * Math.sin(39 * t - time) + beat;
-        const width = size.radius * bulge * (blocked ? .61 : 1) / Math.hypot(dx, dy);
+        const width = size.radius * bulge / Math.hypot(dx, dy);
         for (const side of [-1.4, 1.4]) {
           strip[n++] = path[i]!.x - dy * width * side;
           strip[n++] = path[i]!.y + dx * width * side;
@@ -90,7 +90,6 @@ export function renderer(gl: WebGL2RenderingContext) {
         }
       }
       gl.uniform1i(shape, 0);
-      gl.uniform1f(cold, +blocked);
       gl.uniform1f(wave, pulse);
       bind(strip);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, strip.length / 6);
@@ -105,7 +104,7 @@ export function renderer(gl: WebGL2RenderingContext) {
         drops[n++] = p.x + (size.vertical ? offset : 0);
         drops[n++] = p.y + (size.vertical ? 0 : offset);
         drops[n++] = 1 + random() ** 9 * (outside ? 6 : 4);
-        drops[n++] = blocked ? 1 : random() ** 5;
+        drops[n++] = random() ** 5;
         drops[n++] = random() * (outside ? .88 : .69);
         drops[n++] = 0;
       }
@@ -113,11 +112,10 @@ export function renderer(gl: WebGL2RenderingContext) {
       bind(drops);
       gl.drawArrays(gl.POINTS, 0, drops.length / 6);
     },
-    cell(p: Point, radius: number, angle: number, reply: boolean, dirty: boolean) {
+    cell(p: Point, radius: number, angle: number, reply: boolean) {
       gl.enable(gl.DEPTH_TEST);
       gl.uniform1i(shape, 1);
       gl.uniform1f(pale, +reply);
-      gl.uniform1f(infected, +dirty);
       gl.uniform4f(pose, p.x, p.y, radius, angle);
       bind();
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, mesh.length / 6);

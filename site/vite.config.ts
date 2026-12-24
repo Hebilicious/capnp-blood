@@ -17,7 +17,7 @@ const capture = (file: string, pattern: RegExp) => {
 const inserts = {
   "%CAPNP_VERSION%": capture("../package.blood", /version:\s*"([^"]+)"/),
   "%BLOOD_VERSION%": capture("../.prototools", /^blood = "([^"]+)"/m),
-  "%ASK_ALL_AT_ONCE%": capture("vein/src/vein.blood", /^(fn ask_all_at_once[\s\S]*?^\})$/m),
+  "%GET_PHOTO%": capture("vein/src/vein.blood", /^(fn get_photo[\s\S]*?^\})$/m),
 };
 
 export default defineConfig({

@@ -54,12 +54,16 @@ export class Rope {
     const { start, span, heart, server, cross, point, distance } = size;
     const sign = lane ? 1 : -1;
     const amplitude = Math.min(cross * .24, span * .1) * (1.35 - distance);
+    const bend = cross * .17 + amplitude * 1.16;
+    // Room outside the vessel for a cell, its word and the caption.
+    const room = cross - heart * .13 - size.radius * 1.66 - 72;
+    const slack = size.vertical ? 1 : clamp(room / bend, 0, 1);
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
       const bow = sin(PI * t) ** 1.5;
       const base = sign * ((1 - t) * heart * .16 + t * server * .345);
       const wave = sin(t * 3.16 * PI + lane * 1.9 + time * .33) + .16 * sin(t * 6 * PI - time * .62);
-      const offset = base + bow * (sign * cross * .17 + amplitude * wave) + (still ? 0 : this.displacement[i]!);
+      const offset = base + slack * bow * (sign * cross * .17 + amplitude * wave) + (still ? 0 : this.displacement[i]!);
       this.path[i] = point(start + span * t, offset);
     }
   }

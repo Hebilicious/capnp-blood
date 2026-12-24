@@ -4,6 +4,7 @@ description: "Cap'n Proto lets programs talk to each other. This is the implemen
 ---
 
 <script setup>
+import Breaker from "../src/components/Breaker.vue";
 import Vein from "../src/components/Vein.vue";
 </script>
 
@@ -21,12 +22,18 @@ Cap'n Proto lets programs talk without waiting around. This is the Blood version
 
 ## Use an answer before it arrives
 
-The all-at-once vein runs this function. `room` stands for an answer the server has not sent yet, and you can already call it.
+This is what your app runs in the "With Cap'n Proto" vein. `album` stands for an answer the server has not sent yet, and you can already ask it for the photo.
 
-```blood mark=room
-%ASK_ALL_AT_ONCE%
+```blood mark=album
+%GET_PHOTO%
 ```
 
-Everything you just played with is the real library, compiled to WebAssembly. It has no dependencies and never touches the network: it gives you bytes, and you send them. A damaged message comes back as an error, not a crash.
+## Break a message
+
+Data gets damaged on the way, and attackers send bad data on purpose. This is the "open album" message from the demo. Click any byte to corrupt it, and the library tells you what happens.
+
+<Breaker />
+
+Both demos run the real library, compiled to WebAssembly. It has no dependencies and never touches the network: it gives you bytes, and you send them.
 
 </section>

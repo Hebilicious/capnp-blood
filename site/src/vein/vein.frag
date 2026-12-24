@@ -6,8 +6,6 @@ flat in vec3 drop;
 out vec4 pixel;
 uniform int shape;
 uniform float clock;
-uniform float cold;
-uniform float infected;
 uniform float pale;
 uniform float wave;
 
@@ -39,15 +37,14 @@ vec3 vessel() {
   return ink * shade + paper * spec;
 }
 
-vec3 cell(float noise) {
+vec3 cell() {
   vec3 n = normalize(surface);
   float light = max(0., dot(n, normalize(vec3(-.44, -.68, .6))));
   float rim = pow(1. - abs(n.z), 2.);
   float gloss = max(0., dot(n, normalize(vec3(-.3, -.5, .84))));
   float spec = 1.35 * pow(gloss, 42.) + .75 * pow(gloss, 8.);
   vec3 pigment = mix(ink, paper * .68, pale);
-  vec3 c = pigment * (.28 + 1.04 * light + .86 * rim) + paper * (spec + .42 * rim);
-  return mix(c, c * .26 + paper * step(.84, noise) + ink * rim, infected);
+  return pigment * (.28 + 1.04 * light + .86 * rim) + paper * (spec + .42 * rim);
 }
 
 void main() {
@@ -57,9 +54,8 @@ void main() {
   vec3 c;
   if (shape == 0) {
     c = vessel();
-    c = mix(c, vec3(dot(c, vec3(.26,.46,.28))), cold);
   } else if (shape == 1) {
-    c = cell(noise);
+    c = cell();
   } else {
     vec2 q = (gl_FragCoord.xy - drop.xy) * vec2(2., -2.) / max(1.,drop.z);
     if (dot(q,q) > 1.) discard;
