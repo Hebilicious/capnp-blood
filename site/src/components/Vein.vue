@@ -41,7 +41,7 @@ const outcome = (lane: Status | undefined) => {
 };
 const veins = [
   { name: "The usual way", how: "ask, wait, ask again" },
-  { name: "With Cap'n Proto", how: "ask for it all at once" },
+  { name: "Cap'n Proto's shortcut", how: "ask for it all at once" },
 ];
 </script>
 

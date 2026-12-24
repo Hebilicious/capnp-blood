@@ -22,7 +22,7 @@ Cap'n Proto lets programs talk without waiting around. This is the Blood version
 
 ## Use an answer before it arrives
 
-This is what your app runs in the "With Cap'n Proto" vein. `album` stands for an answer the server has not sent yet, and you can already ask it for the photo.
+Both veins use Cap'n Proto. The first one waits for each answer, as most APIs make you do. The second one takes a shortcut called pipelining: `album` stands for an answer the server has not sent yet, and you can already ask it for the photo.
 
 ```blood mark=album
 %GET_PHOTO%
@@ -34,6 +34,6 @@ Data gets damaged on the way, and attackers send bad data on purpose. This is th
 
 <Breaker />
 
-Both demos run the real library, compiled to WebAssembly. It has no dependencies and never touches the network: it gives you bytes, and you send them.
+Everything on this page runs the real library, compiled to WebAssembly. It has no dependencies and never touches the network: it gives you bytes, and you send them.
 
 </section>
