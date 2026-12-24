@@ -23,6 +23,9 @@ tasks:
     description: "Run all Blood unit, framing, transport, and RPC tests."
     command: "blood"
     args: ["--db", ".blood/test", "test", "capnp", "capnp.io"]
+    # A Unix socket path has 107 bytes at most, and the test runner nests two long temporary folders under TMPDIR.
+    env:
+      TMPDIR: "/tmp"
     inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*"]
     toolchains: ["system"]
 
