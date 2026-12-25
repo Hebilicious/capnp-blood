@@ -15,35 +15,31 @@ export function controls({ stage, canvas, server, heart }: View, ropes: Rope[], 
   function measure(resized = false) {
     stage.style.setProperty("--distance", String(distance));
     size = layout(stage, heart, server, distance);
-    const { vertical } = size;
     stage.style.setProperty("--digit", size.digit + "px");
     server.setAttribute("aria-valuenow", String(Math.round(distance * 100)));
-    server.setAttribute("aria-orientation", vertical ? "vertical" : "horizontal");
     wake(resized);
   }
 
-  const along = (e: PointerEvent) => size.vertical ? e.clientY : e.clientX;
-  const across = (e: PointerEvent) => size.vertical ? e.clientX : e.clientY;
   function position(e: PointerEvent) {
     const rect = stage.getBoundingClientRect();
-    const t = (along(e) - (size.vertical ? rect.top : rect.left) - size.start) / size.span;
+    const t = (e.clientX - rect.left - size.start) / size.span;
     if (t < 0 || t > 1) return;
-    const offset = across(e) - (size.vertical ? rect.left : rect.top);
+    const offset = e.clientY - rect.top;
     const rope = ropes.find(r => {
       const p = r.at(t);
-      return Math.abs((size.vertical ? p.x : p.y) - offset) < Math.max(22, size.radius + 10);
+      return Math.abs(p.y - offset) < Math.max(22, size.radius + 10);
     });
     if (rope) return { rope, t };
   }
   stage.addEventListener("pointerdown", e => {
     if (gesture.kind !== "free" || e.button !== 0) return;
     if (server.contains(e.target as Node)) {
-      gesture = { kind: "drag", pointer: e.pointerId, origin: along(e), distance };
+      gesture = { kind: "drag", pointer: e.pointerId, origin: e.clientX, distance };
     } else {
       if (e.target !== canvas) return;
       const hit = position(e);
       if (!hit) return;
-      gesture = { kind: "pluck", pointer: e.pointerId, origin: across(e), ...hit };
+      gesture = { kind: "pluck", pointer: e.pointerId, origin: e.clientY, ...hit };
       hit.rope.pull(hit.t, size.radius * 1.7);
       wake();
     }
@@ -55,11 +51,10 @@ export function controls({ stage, canvas, server, heart }: View, ropes: Rope[], 
       canvas.style.cursor = position(e) ? "grab" : "";
     } else if (gesture.pointer === e.pointerId) {
       if (gesture.kind === "drag") {
-        const length = size.vertical ? size.height : size.width;
-        distance = clamp(gesture.distance + (along(e) - gesture.origin) / ((size.vertical ? .18 : .24) * length), 0, 1);
+        distance = clamp(gesture.distance + (e.clientX - gesture.origin) / size.drag, 0, 1);
         measure();
       } else {
-        gesture.rope.pull(gesture.t, clamp(across(e) - gesture.origin, -size.cross * .42, size.cross * .42));
+        gesture.rope.pull(gesture.t, clamp(e.clientY - gesture.origin, -size.cross * .42, size.cross * .42));
         wake();
       }
     }

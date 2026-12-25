@@ -93,24 +93,29 @@ export function renderer(gl: WebGL2RenderingContext) {
       gl.uniform1f(wave, pulse);
       bind(strip);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, strip.length / 6);
-      let seed = rope.path[0]!.x < rope.path[0]!.y ? 113 : 145;
+      let seed = rope.path[0]!.y < size.cross ? 113 : 145;
       const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
       n = 0;
-      for (let i = 0; i < drops.length / 6; i++) {
+      const count = Math.min(drops.length / 6, Math.ceil(size.span * .74));
+      for (let i = 0; i < count; i++) {
         const t = (random() + time * .034 * random()) % 1;
         const p = rope.at(t);
         const outside = i % 2 === 0;
         const offset = (random() - .5) * size.radius * (outside ? 11 : 1.6);
-        drops[n++] = p.x + (size.vertical ? offset : 0);
-        drops[n++] = p.y + (size.vertical ? 0 : offset);
-        drops[n++] = 1 + random() ** 9 * (outside ? 6 : 4);
-        drops[n++] = random() ** 5;
-        drops[n++] = random() * (outside ? .88 : .69);
+        const diameter = 1 + random() ** 9 * Math.min(size.radius * .28, outside ? 5 : 3);
+        const tint = random() ** 5;
+        const brightness = random() * (outside ? .88 : .69);
+        if (Math.abs(p.y + offset - size.cross) < Math.max(18, size.digit * 1.4)) continue;
+        drops[n++] = p.x;
+        drops[n++] = p.y + offset;
+        drops[n++] = diameter;
+        drops[n++] = tint;
+        drops[n++] = brightness;
         drops[n++] = 0;
       }
       gl.uniform1i(shape, 2);
       bind(drops);
-      gl.drawArrays(gl.POINTS, 0, drops.length / 6);
+      gl.drawArrays(gl.POINTS, 0, n / 6);
     },
     cell(p: Point, radius: number, angle: number, reply: boolean) {
       gl.enable(gl.DEPTH_TEST);

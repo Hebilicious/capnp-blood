@@ -13,9 +13,12 @@ import Vein from "../src/components/Vein.vue";
 
 Binary messages and remote calls for the [Blood](https://blood-lang.org) programming language.
 
-Your app needs three answers to get a photo, each one based on the last. Cap'n Proto can ask for all three at once.
+Your app needs three answers to get a photo, each one based on the last. <span class="instruction">Press the hearts to get it both ways.</span>
 
-<Vein />
+<div class="pumps">
+  <Vein :pipelined="false" />
+  <Vein :pipelined="true" />
+</div>
 
 <p class="fact">Cap'n Proto can do both. This demo runs the real library. <a href="/docs/">Read the docs</a></p>
 

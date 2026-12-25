@@ -16,6 +16,14 @@ export const sound = {
     tone(116, 39, .26, .085);
     tone(97, 45, .2, .07, .23);
   },
+  refuse() { tone(320, 124, .062, .029); },
+  receive(photo: boolean) {
+    tone(174, 67, .2, .057);
+    if (photo) {
+      tone(523, 523, .31);
+      tone(784, 784, .43, .026, .105);
+    }
+  },
   tick() { tone(850, 280, .065); },
   pluck(tension: number) {
     const hz = 120 + tension * 160;

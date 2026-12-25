@@ -1,47 +1,43 @@
-const period = 2.1;
-const dub = 0.28;
-const rest = 0.35;
+import { sound } from "../sound.ts";
 
-/** The squeeze of the heart is a spring that beats push, so a press in the middle of a beat adds to it. */
-export class Heart {
-  squeeze = 0;
-  /** Where the last pulse is along the vessels: 0 at the heart, 1 at the server. */
-  pulse = 2;
-  private velocity = 0;
-  private rhythm = 1;
-  private strength = rest;
+export function heart(button: HTMLElement, motion: MediaQueryList) {
+  const print = button.querySelector<HTMLElement>(".print")!;
+  const cue = button.querySelector<HTMLElement>("em")!;
 
-  press() {
-    if (this.rhythm < dub) return false;
-    this.strength = 1;
-    this.beat();
-    return true;
+  function animate(element: HTMLElement, frames: Keyframe[], duration: number) {
+    for (const animation of element.getAnimations()) if (!(animation instanceof CSSAnimation)) animation.cancel();
+    element.animate(frames, { duration, easing: "ease-out" });
   }
 
-  update(dt: number) {
-    const before = this.rhythm;
-    this.rhythm += dt;
-    this.pulse += dt * 0.9;
-    if (before < dub && this.rhythm >= dub) this.push(1.6);
-    if (this.rhythm >= period) {
-      this.strength = rest;
-      this.beat();
-    }
-    const steps = Math.max(1, Math.ceil(dt / 0.008));
-    const h = dt / steps;
-    for (let i = 0; i < steps; i++) {
-      this.velocity += (-210 * this.squeeze - 19 * this.velocity) * h;
-      this.squeeze += this.velocity * h;
-    }
-  }
-
-  private beat() {
-    this.rhythm = 0;
-    if (this.pulse > 0.8) this.pulse = 0;
-    this.push(3.1);
-  }
-
-  private push(force: number) {
-    this.velocity = Math.min(this.velocity + force * this.strength, 2.7);
-  }
+  return {
+    pump() {
+      sound.pump();
+      if (!motion.matches) animate(print, [
+        { transform: "scale(1)" },
+        { transform: "translateX(5%) scale(.78, .9) rotate(-6deg)", offset: .17 },
+        { transform: "scale(1.09, 1.04) rotate(2deg)", offset: .47 },
+        { transform: "scale(.96, .93)", offset: .72 },
+        { transform: "none" },
+      ], 470);
+    },
+    refuse() {
+      sound.refuse();
+      if (!motion.matches) animate(print, [
+        { transform: "scale(.91, .96)" },
+        { transform: "translateX(-4%) scale(.84, .98)" },
+        { transform: "translateX(2%) scale(.93, .97)" },
+        { transform: "none" },
+      ], 185);
+      animate(cue, [{ backgroundColor: "#f4efe6", color: "#090909" }, {}], 290);
+    },
+    receive(photo: boolean) {
+      sound.receive(photo);
+      if (!motion.matches) animate(print, [
+        { transform: "none" },
+        { transform: "translateX(-4%) scale(1.09, 1.05) rotate(-4deg)", offset: .24 },
+        { transform: "scale(.94, .91) rotate(2deg)", offset: .58 },
+        { transform: "none" },
+      ], photo ? 520 : 340);
+    },
+  };
 }

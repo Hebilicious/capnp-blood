@@ -4,7 +4,7 @@ import cssforge from "@hebilicious/cssforge-unplugin/vite";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
 import { siteFiles, vaporpress } from "vaporpress/vite";
-import { race } from "./src/vein/race.ts";
+import { Lane } from "./src/vein/lane.ts";
 import { instantiate } from "./src/wire.ts";
 import { highlight } from "./src/highlight.ts";
 
@@ -22,8 +22,12 @@ const inserts = {
 };
 
 const replay = await instantiate(readFileSync(path("src/vein.wasm")));
-const results = race(replay).map(lane => {
-  while (lane.flight) lane.advance(1);
+const results = [false, true].map(pipelined => {
+  const lane = new Lane(replay, pipelined);
+  while (lane.press()) {
+    while (lane.status.ready) lane.press();
+    while (lane.cells.length) lane.advance(1);
+  }
   if (!lane.status.done) throw new Error("The demo did not return a photo.");
   return lane.status;
 });

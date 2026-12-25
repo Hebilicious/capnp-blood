@@ -7,30 +7,29 @@ export type Layout = ReturnType<typeof layout>;
 
 export function layout(stage: HTMLElement, heart: HTMLElement, server: HTMLElement, distance: number) {
   const { width, height } = stage.getBoundingClientRect();
-  const vertical = width < height;
-  const cross = (vertical ? width : height) / 2;
-  const start = heart.offsetWidth * (vertical ? .82 : .71);
-  const end = vertical ? server.offsetTop : server.offsetLeft;
-  const span = end + server.offsetWidth * .15 - start;
-  const radius = Math.max(7, Math.min(cross * .17, span * .058));
-  const digit = Math.max(12, radius * 1.36);
-  const clearOfHeart = (vertical ? heart.offsetHeight : heart.offsetWidth) + digit * .6;
-  const clearOfServer = end - digit * .6;
-  const point = (along: number, offset: number) => vertical
-    ? { x: cross + offset, y: along }
-    : { x: along, y: cross + offset };
+  const cross = height / 2;
+  const start = heart.offsetLeft + heart.offsetWidth * .71;
+  const span = server.offsetLeft + server.offsetWidth * .15 - start;
+  const exit = heart.offsetLeft + heart.offsetWidth * .95;
+  const travel = server.offsetLeft + server.offsetWidth * .045 - exit;
+  const radius = Math.max(4.6, Math.min(cross * .168, travel * .068, (cross - 15) / 3.45));
+  const digit = Math.max(12, radius * 1.42);
+  const drag = width * .15;
   return {
-    vertical, width, height, heart: heart.offsetWidth, server: server.offsetWidth,
-    start, span, radius, distance, cross, point, digit, clearOfHeart, clearOfServer,
+    width, height, heart: heart.offsetWidth, server: server.offsetWidth,
+    start, span, radius, distance, cross, digit, exit, travel, drag,
   };
 }
 
 export class Rope {
+  private settling = 0;
+  get moving() { return this.settling > 0; }
   private displacement = new Float32Array(segments + 1);
   private velocity = new Float32Array(segments + 1);
   readonly path = Array.from({ length: segments + 1 }, () => ({ x: 0, y: 0 }));
 
   pull(t: number, amount: number) {
+    this.settling = 2;
     for (let i = 1; i < segments; i++) {
       const u = i / segments;
       this.displacement[i] = amount * (u < t ? u / t : (1 - u) / (1 - t));
@@ -54,19 +53,24 @@ export class Rope {
   }
 
   update(size: Layout, lane: number, time: number, dt: number, held: boolean, still: boolean) {
-    if (!held && !still && dt) this.integrate(dt, size.distance);
-    const { start, span, heart, server, cross, point, distance } = size;
+    if (!held && this.moving && dt) {
+      this.settling -= dt;
+      this.integrate(dt, size.distance);
+    }
+    const { start, span, heart, server, cross, distance } = size;
     const sign = lane ? 1 : -1;
-    const amplitude = cross * (.2 - distance * .1) * Math.min(1, time);
-    const margin = size.radius * 1.78;
+    const amplitude = cross * (.105 - distance * .045);
+    const margin = size.radius * 1.7;
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
-      const bow = sin(PI * t) ** 1.5;
-      const base = (1 - t) * heart * .16 + t * server * .345;
+      const bow = sin(PI * t) ** 1.65;
+      const base = (1 - t) * heart * .2 + t * server * .345;
       const wave = sin(t * 3.16 * PI + lane * 1.9 + time * .33) + .16 * sin(t * 6 * PI - time * .62);
-      const arc = base + bow * (cross * .56 - base + amplitude * wave);
-      const offset = sign * clamp(arc + (still ? 0 : sign * this.displacement[i]!), margin, cross - margin);
-      this.path[i] = point(start + span * t, offset);
+      const arc = base + bow * (cross * .64 - base + amplitude * wave);
+      const middle = margin + (1 - (1 - bow) ** 3) * Math.max(15, size.digit);
+      const offset = sign * clamp(arc + (still ? 0 : sign * this.displacement[i]!), middle, cross - margin);
+      this.path[i]!.x = start + span * t;
+      this.path[i]!.y = cross + offset;
     }
   }
 

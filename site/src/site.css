@@ -128,6 +128,7 @@ pre {
 .tk-call { color: var(--paper); }
 
 #app:has([data-home]) {
+  --gutter: clamp(12px, 6vw - 26px, 4vw);
   width: calc(100% - 2 * var(--gutter));
   height: 100dvh;
   min-height: 340px;
@@ -139,7 +140,7 @@ pre {
   display: flex;
   flex-direction: column;
   text-align: center;
-  font-size: clamp(12px, min(1.29vw, 2.1dvh), 1.6rem);
+  font-size: clamp(12px, min(1.42vw, 2.1dvh), 1.6rem);
   line-height: 1.4;
   gap: clamp(3px, 1.1dvh, 1rem);
   padding-block: 2.2dvh 1.6dvh;
@@ -166,37 +167,63 @@ pre {
 .fact { font-size: max(12px, .9em); }
 .fact a { white-space: nowrap; }
 
-@media (max-width: 850px) and (min-height: 550px) {
-  .screen { font-size: clamp(12px, min(2vw + 5px, 2dvh), 1.25rem); }
+.pumps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  gap: clamp(18px, 5vw - 12px, 6rem);
+  flex: 1;
+  margin-block: 1.5dvh;
 }
-@media (max-width: 550px) {
-  .screen { padding-block: 1.5dvh; }
+.pumps::after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  width: 1px;
+  background: var(--line);
+}
+.screen:not(:has([data-ready])) .instruction { visibility: hidden; }
+@media (scripting: none) {
+  .screen .instruction { display: none; }
+}
+@media (orientation: portrait), (width < 540px) {
+  .pumps {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 5dvh - 20px, 3rem);
+    margin-block: .65dvh;
+  }
+  .pumps::after { inset: 50% 0 auto; width: auto; height: 1px; }
+  .screen {
+    font-size: clamp(12px, min(2vw + 5px, 1.85dvh), 1.25rem);
+    line-height: 1.32;
+    padding-block: 1dvh;
+    gap: .8dvh;
+  }
   .screen h1 { font-size: min(10.2vw, 11dvh); }
 }
-@media (max-height: 520px) {
-  .screen {
-    display: grid;
-    grid-template-columns: 42% 1fr;
-    grid-template-rows: auto auto 1fr auto;
-    align-items: center;
-    gap: 4px 1.5vw;
-    padding-block: 5px;
-    line-height: 1.25;
-  }
-  .screen h1 { font-size: min(4.35vw, 10dvh); }
-  .screen :is(p:nth-of-type(2), .vein, .fact) { grid-column: 1 / -1; }
-  .screen .vein { align-self: stretch; }
+@media (width < 595px) {
+  #app:has([data-home]) { min-height: 540px; }
+}
+@media (max-height: 620px) {
+  .screen { line-height: 1.25; gap: 3px; padding-block: 5px; }
+  .pumps { margin-block: .5dvh; }
+}
+@media (height < 590px) and (width < 595px) {
+  .screen { line-height: 1.15; gap: 2px; padding-block: 3px; }
+  .pumps { margin-block: 0; }
+}
+@media (max-height: 520px) and (min-width: 595px) {
+  .screen h1 { font-size: min(6vw, 9dvh); }
 }
 @media (max-height: 440px) and (min-width: 595px) {
-  .screen { display: flex; }
   .screen h1 {
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0 auto auto max(45%, 50% - 32px);
+    translate: -50%;
+    width: auto;
     line-height: 44px;
     font-size: min(4.1vw, 31px);
     pointer-events: none;
   }
-}
-@media (max-width: 594px) {
-  #app:has([data-home]) { min-height: 540px; }
 }

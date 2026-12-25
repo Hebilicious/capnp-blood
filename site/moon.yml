@@ -43,10 +43,10 @@ tasks:
       runInCI: false
 
   test:
-    description: "Run the committed src/vein.wasm: a clean connection in each mode, a refused call and a broken frame."
+    description: "Run the committed src/vein.wasm: a clean connection in each mode, a refused call, a broken frame, and what each press sends."
     command: "node"
-    args: ["--test", "test/wire.test.ts"]
-    inputs: ["src/wire.ts", "src/vein.wasm", "test/wire.test.ts"]
+    args: ["--test", "test/*.test.ts"]
+    inputs: ["src/wire.ts", "src/vein/lane.ts", "src/vein.wasm", "test/*.test.ts"]
 
   typecheck:
     description: "Type-check the TypeScript modules and the configuration of the site."
