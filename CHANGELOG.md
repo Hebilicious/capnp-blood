@@ -1,5 +1,15 @@
 # capnp (Blood)
 
+## [0.3.0](https://github.com/Hebilicious/capnp-blood/compare/v0.1.0...v0.3.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+- make capnp.io installable from Git ([#9](https://github.com/Hebilicious/capnp-blood/pull/9), [`8417afd`](https://github.com/Hebilicious/capnp-blood/commit/8417afd0d84f7617c9c45d3a7b9276dc001090ef))
+
+### Features
+
+- make capnp.io installable from Git ([#9](https://github.com/Hebilicious/capnp-blood/pull/9), [`8417afd`](https://github.com/Hebilicious/capnp-blood/commit/8417afd0d84f7617c9c45d3a7b9276dc001090ef))
+
 ## [0.2.0](https://github.com/Hebilicious/capnp-blood/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES
