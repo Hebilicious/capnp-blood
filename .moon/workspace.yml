@@ -1,6 +1,7 @@
 projects:
   sources:
     capnp: "."
+    site: "site"
 
 defaultProject: "capnp"
 telemetry: false

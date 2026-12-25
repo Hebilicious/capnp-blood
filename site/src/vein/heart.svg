@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 340" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <radialGradient id="wall" cx=".28" cy=".25" r=".74">
+      <stop stop-color="#fff5df"/><stop offset=".15" stop-color="#ff9291"/><stop offset=".36" stop-color="#e71c3c"/>
+      <stop offset=".7" stop-color="#740518"/><stop offset=".93" stop-color="#23030c"/><stop offset="1" stop-color="#da1231"/>
+    </radialGradient>
+    <radialGradient id="lobe" cx=".65" cy=".21" r=".78">
+      <stop stop-color="#ffb5ab"/><stop offset=".17" stop-color="#ed2341"/><stop offset=".56" stop-color="#7d021a"/>
+      <stop offset=".8" stop-color="#23030b"/><stop offset="1" stop-color="#e81336"/>
+    </radialGradient>
+    <linearGradient id="artery">
+      <stop stop-color="#710b18"/><stop offset=".06" stop-color="#ffeede"/><stop offset=".16" stop-color="#ff616d"/>
+      <stop offset=".42" stop-color="#ce0924"/><stop offset=".74" stop-color="#35030a"/><stop offset="1" stop-color="#ba1029"/>
+    </linearGradient>
+    <linearGradient id="arch" x2=".3" y2=".78">
+      <stop stop-color="#ff5964"/><stop offset=".22" stop-color="#fff1de"/><stop offset=".35" stop-color="#ed1938"/>
+      <stop offset=".78" stop-color="#2e000b"/><stop offset="1" stop-color="#9c0416"/>
+    </linearGradient>
+    <path id="veins" d="M46 210Q47 178 77 159C93 151 115 153 143 133Q161 126 170 138C177 149 160 156 169 172S198 182 198 210S218 239 221 249S217 265 225 277L239 300M165 160C171 153 193 159 201 148S209 132 238 128L266 117"/>
+    <path id="branches" d="M91 154Q82 164 83 178T70 208L69 229M142 135C138 153 115 168 118 184S100 202 106 219S102 234 108 250M169 172C167 177 157 181 160 197S142 217 150 228S154 260 181 281M198 210Q181 217 185 233T193 263L204 283M201 148Q205 167 225 172T247 203L260 223M197 196C212 199 212 214 229 220S240 242 246 252M224 276L209 292"/>
+    <path id="twigs" d="M119 189L129 197Q137 203 135 222M117 174L102 179L91 198M149 228L138 240L144 261M160 197L175 215M70 208L80 228M106 219L94 225M154 246L168 251L181 263M185 233L177 244M225 172L234 159L253 152M239 181L251 178L264 189M221 216L224 197M217 241L233 253L234 270M199 271L188 283M54 183L50 162L66 138M230 131L242 143"/>
+  </defs>
+  <g stroke="#3a030c" stroke-width="2" stroke-linejoin="round">
+    <path fill="url(#artery)" d="M63 114Q68 72 47 27Q64 15 84 18L110 104L88 156L101 258Q88 268 59 266L63 216Z"/>
+    <path fill="url(#arch)" d="M53 127L12 102Q7 86 22 75L87 103L211 110L277 87Q290 94 290 111L254 134L277 135L278 160L215 167Z"/>
+    <path fill="url(#wall)" d="M99 123C84 84 100 71 114 53Q116 42 94 20Q101 8 117 8L141 36Q146 36 139 7L158 4L165 32Q174 37 182 10L203 17L195 45Q226 60 217 117L178 119Q182 79 163 76C131 74 157 102 151 121Z"/>
+    <path fill="url(#lobe)" d="M208 107C238 90 258 112 254 130Q291 170 253 202L165 148Z"/>
+    <path fill="url(#wall)" d="M78 121C36 153 17 198 72 246C100 270 134 274 162 293C199 323 239 351 255 302C273 247 280 154 230 132C196 117 137 113 78 121Z"/>
+    <path fill="url(#lobe)" d="M155 127C187 135 143 163 181 181C208 194 182 213 211 239C227 253 204 268 234 301L236 322Q256 319 262 275C280 158 252 114 155 127Z"/>
+    <path fill="url(#arch)" d="M109 151C106 118 126 85 158 84C198 82 207 75 247 58Q263 69 262 88C216 99 167 114 161 147Q141 132 109 151Z"/>
+    <path fill="url(#wall)" d="M28 161C17 132 37 88 68 88C82 86 92 103 111 107Q137 112 122 135L109 148C96 152 86 135 73 149Q49 164 41 203Q28 199 28 161Z"/>
+    <path fill="url(#wall)" d="M169 129Q200 83 228 105Q244 113 258 107Q249 129 228 129Q192 125 185 147L173 147Z"/>
+  </g>
+  <g fill="#1d0308" stroke="#ff7883" stroke-width="2">
+    <ellipse cx="65" cy="23" rx="18" ry="5" transform="rotate(-13 65 23)"/>
+    <ellipse cx="253" cy="73" rx="6" ry="16" transform="rotate(-26 253 73)"/>
+    <ellipse cx="282" cy="99" rx="5" ry="13" transform="rotate(-22 282 99)"/>
+    <ellipse cx="106" cy="14" rx="12" ry="3" transform="rotate(-30 106 14)"/>
+    <ellipse cx="149" cy="6" rx="10" ry="3"/>
+    <ellipse cx="192" cy="14" rx="11" ry="3" transform="rotate(21 192 14)"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#25030b" transform="translate(1 3)">
+      <use xlink:href="#veins" stroke-width="9"/><use xlink:href="#branches" stroke-width="5"/><use xlink:href="#twigs" stroke-width="2"/>
+    </g>
+    <g stroke="#d7122c">
+      <use xlink:href="#veins" stroke-width="7"/><use xlink:href="#branches" stroke-width="4"/><use xlink:href="#twigs" stroke-width="1.6"/>
+    </g>
+    <g stroke="#ffd0bf" transform="translate(-1 -1)">
+      <use xlink:href="#veins" stroke-width="2.1"/><use xlink:href="#branches" stroke-width="1.2"/>
+    </g>
+    <path stroke="#ffe2cf" stroke-width="2" d="M39 123Q48 98 65 97M114 89Q118 53 148 48M122 119Q136 92 176 91M56 40L62 63M184 122L201 109M254 168Q266 185 265 208M55 224Q69 247 95 256"/>
+    <path stroke="#ff384f" d="M80 249Q121 265 153 284M64 217Q82 246 130 262M98 245Q122 259 142 263M181 293Q227 328 242 311M219 283Q227 297 227 303M248 278Q256 255 254 230M142 105Q150 98 188 97M42 150Q46 126 73 119M121 76Q144 43 174 58"/>
+  </g>
+  <path fill="#fff6e2" d="M58 112Q68 96 83 112L71 109L65 113ZM114 73Q134 35 163 46Q134 49 114 73M130 108Q139 91 178 91Q139 97 130 108M99 174Q110 153 127 155L114 163L115 168ZM59 196L68 180L64 196ZM209 144Q235 132 244 156L229 146L218 151Z"/>
+</svg>

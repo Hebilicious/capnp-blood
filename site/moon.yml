@@ -1,0 +1,71 @@
+language: "typescript"
+layer: "application"
+
+project:
+  title: "capnp-blood site"
+  description: "The homepage and the documentation of capnp-blood, built with vaporpress and deployed on Cloudflare Workers."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  dev:
+    description: "Serve the site with live reload."
+    command: "vite"
+    preset: "server"
+
+  build:
+    description: "Build the site into dist/, and the Build Output of cf into .cloudflare/output/."
+    command: "vite"
+    args: ["build"]
+    inputs:
+      - "$CLOUDFLARE_PREVIEW_BUILD"
+      - "content/**/*"
+      - "public/**/*"
+      - "src/**/*"
+      - "vein/src/**/*"
+      - "cssforge.config.ts"
+      - "package.json"
+      - "vite.config.ts"
+      - "/package.blood"
+      - "/.prototools"
+      - "/pnpm-lock.yaml"
+    outputs: ["dist/**/*", ".cloudflare/output/**/*"]
+
+  wasm:
+    description: "Compile vein/ to src/vein.wasm, which is committed. Needs wasm-ld: install lld, or set BLOOD_WASM_LD to the wasm-ld of a Rust toolchain."
+    command: "blood"
+    args: ["--db", ".blood/vein", "build", "capnp_vein.root", "--target", "wasm32-unknown-unknown", "--emit", "cdylib", "--opt", "z", "-o", "site/src/vein.wasm"]
+    inputs: ["vein/**/*.blood", "/src/**/*.blood", "/package.blood"]
+    outputs: ["src/vein.wasm"]
+    options:
+      runFromWorkspaceRoot: true
+      runInCI: false
+
+  test:
+    description: "Run the committed src/vein.wasm: a clean connection in each mode, a refused call, a broken frame, and what each press sends."
+    command: "node"
+    args: ["--test", "test/*.test.ts"]
+    inputs: ["src/wire.ts", "src/vein/lane.ts", "src/vein.wasm", "test/*.test.ts"]
+
+  typecheck:
+    description: "Type-check the TypeScript modules and the configuration of the site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["src/**/*.ts", "cssforge.config.ts", "vite.config.ts", "tsconfig.json", "package.json"]
+
+  deploy:
+    description: "Deploy the build in .cloudflare/output/ to production. Workers Builds runs it for main."
+    command: "cf"
+    args: ["deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false
+
+  deploy-preview:
+    description: "Deploy the build in .cloudflare/output/, made with CLOUDFLARE_PREVIEW_BUILD=true, as a Worker Preview named after the branch. Workers Builds runs it for each branch that is not main."
+    command: "cf"
+    args: ["previews", "deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false

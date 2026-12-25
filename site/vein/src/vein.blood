@@ -1,0 +1,207 @@
+namespace capnp_vein
+
+priv const OP_START: u8 = 0u8
+priv const OP_TO_SERVER: u8 = 1u8
+priv const OP_TO_CLIENT: u8 = 2u8
+
+priv const OUT_TO_SERVER: u8 = 1u8
+priv const OUT_TO_CLIENT: u8 = 2u8
+priv const OUT_RESULT: u8 = 3u8
+priv const OUT_ERROR: u8 = 4u8
+
+priv const LIBRARY: u64 = 1u64
+priv const ALBUM: u64 = 2u64
+priv const REPLY: str = "photo"
+
+priv struct Link {
+    client: capnp.RpcEndpoint,
+    server: capnp.RpcEndpoint,
+    pipelined: bool,
+    library_id: u32,
+    album_id: u32,
+}
+
+fn message(text: str) -> Vec<u8> fails { capnp.CapnpError } {
+    let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
+    let root: capnp.StructBuilder = b.init_root_struct(0u16, 1u16)?
+    root.set_text(mut b, 0u16, text)?
+    b.to_bytes()
+}
+
+priv fn read_text(frame: [u8]) -> str fails { capnp.CapnpError } {
+    let m: capnp.Message = capnp.Message.from_bytes(frame, capnp.Limits.default())?
+    m.read_root_struct()?.get_text(mut m, 0u16)?
+}
+
+priv fn emit(mut out: Vec<u8>, kind: u8, label: str, body: [u8]) {
+    out.push(kind)
+    out.push(label.len().to_u8())
+    out.push_u32_le(body.len.to_u32())
+    out.push_bytes(std.bytes.of_str(label))
+    out.push_bytes(body)
+}
+
+priv fn label_of(frame: [u8]) -> str {
+    try {
+        match capnp.decode_rpc_message(frame, capnp.Limits.default())? {
+            .Bootstrap { .. } => "Bootstrap",
+            .Call { call } => if call.interface_id == LIBRARY { "Call album" } else { "Call photo" },
+            .Return { ret } => if ret.body is .Exception { .. } { "Refusal" } else { "Return" },
+            .Finish { .. } => "Finish",
+            .Abort { .. } => "Abort",
+            _ => "Message",
+        }
+    } catch {
+        capnp.CapnpError.MessageTooBig { .. }
+        | capnp.CapnpError.MalformedFrame { .. }
+        | capnp.CapnpError.OutOfBounds { .. }
+        | capnp.CapnpError.TraversalLimitExceeded
+        | capnp.CapnpError.NestingLimitExceeded
+        | capnp.CapnpError.InvalidPointer { .. }
+        | capnp.CapnpError.InvalidUtf8 { .. }
+        | capnp.CapnpError.InvalidArgument { .. }
+        | capnp.CapnpError.IoError { .. }
+        | capnp.CapnpError.RpcError { .. } => "Message",
+    }
+}
+
+fn get_photo(mut client: capnp.RpcEndpoint) -> Vec<Vec<u8>> fails { capnp.CapnpError } {
+    let (_, server) = client.bootstrap()?
+    let opened = client.call(server, LIBRARY, 0, message("holiday")?, Vec.new())?
+    let album = capnp.RpcEndpoint.pipeline(opened, 0) // the server has not sent it yet
+    client.call(album, ALBUM, 0, message("latest photo")?, Vec.new())? // use it anyway
+    client.take_outgoing() // three messages, one trip
+}
+
+priv fn serve(mut l: Link) fails { capnp.CapnpError } {
+    loop {
+        let events: Vec<capnp.RpcEvent> = l.server.take_events()
+        if events.len() == 0u64 {
+            return
+        }
+        for ev in events {
+            if ev is .IncomingCall { answer_id, export_id, params, send_results_to, .. } {
+                let text: str = read_text(params.view_of())?
+                if export_id == l.library_id && text == "holiday" {
+                    let b: capnp.MessageBuilder = capnp.MessageBuilder.new()
+                    let root: capnp.StructBuilder = b.init_root_struct(0u16, 1u16)?
+                    root.set_cap(mut b, 0u16, 0u32)?
+                    let caps: Vec<capnp.RpcCapHandle> = Vec.with_capacity(1u64)
+                    caps.push(capnp.RpcCapHandle.Exported { export_id: l.album_id })
+                    l.server.return_results(answer_id, b.to_bytes(), caps, send_results_to)?
+                } else if export_id == l.album_id && text == "latest photo" {
+                    l.server.return_results(answer_id, message(REPLY)?, Vec.new(), send_results_to)?
+                } else {
+                    l.server.return_exception(answer_id, capnp.RpcException.failed("there is no \"${text}\""))?
+                }
+            }
+        }
+    }
+}
+
+priv fn advance(mut l: Link, mut out: Vec<u8>) fails { capnp.CapnpError } {
+    for ev in l.client.take_events() {
+        match ev {
+            .QuestionReturned { question_id, outcome } => {
+                match outcome {
+                    .Results { content, caps } => {
+                        if question_id == 3u32 {
+                            let text: str = read_text(content.view_of())?
+                            emit(mut out, OUT_RESULT, "", std.bytes.of_str(text))
+                        } else if !l.pipelined && caps.get_view(0u64) is .Some(cap) {
+                            if question_id == 1u32 {
+                                let _ = l.client.call(cap.to_owned(), LIBRARY, 0u16, message("holiday")?, Vec.new())?
+                            } else {
+                                let _ = l.client.call(cap.to_owned(), ALBUM, 0u16, message("latest photo")?, Vec.new())?
+                            }
+                        }
+                    },
+                    .Exception { exception } => emit(mut out, OUT_ERROR, "client", std.bytes.of_str(exception.reason)),
+                    _ => {},
+                }
+            },
+            .Aborted { exception } => emit(mut out, OUT_ERROR, "client", std.bytes.of_str(exception.reason)),
+            _ => {},
+        }
+    }
+}
+
+priv fn apply(mut l: Link, op: u8, body: [u8], mut out: Vec<u8>) fails { capnp.CapnpError } {
+    if op == OP_START {
+        if l.pipelined {
+            for frame in get_photo(mut l.client)? {
+                emit(mut out, OUT_TO_SERVER, label_of(frame.view_of()), frame.view_of())
+            }
+        } else {
+            let _ = l.client.bootstrap()?
+        }
+    } else if op == OP_TO_SERVER {
+        l.server.receive_frame(body)
+        serve(mut l)?
+    } else {
+        l.client.receive_frame(body)
+        advance(mut l, mut out)?
+    }
+    for frame in l.client.take_outgoing() {
+        emit(mut out, OUT_TO_SERVER, label_of(frame.view_of()), frame.view_of())
+    }
+    for frame in l.server.take_outgoing() {
+        emit(mut out, OUT_TO_CLIENT, label_of(frame.view_of()), frame.view_of())
+    }
+}
+
+/// Runs a whole connection from `log`, and returns what its last operation sent and reported.
+/// The log is a byte for the mode, then an operation byte, a u32 length and a body for each operation.
+pub fn replay(log: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new()
+    if log.len == 0u64 {
+        return out
+    }
+    let server: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
+    let library_id: u32 = server.export_cap()
+    let album_id: u32 = server.export_cap()
+    server.set_bootstrap(library_id)
+    let l: Link = Link {
+        client: capnp.RpcEndpoint.new(capnp.Limits.default()),
+        server,
+        pipelined: log[0u64] == 1u8,
+        library_id,
+        album_id,
+    }
+    let at: u64 = 1u64
+    while log.len - at >= 5u64 {
+        let op: u8 = log[at]
+        let len: u64 = std.bytes.load_u32_le(log, at + 1u64).to_u64()
+        at = at + 5u64
+        if len > log.len - at {
+            break
+        }
+        out.clear()
+        try {
+            apply(mut l, op, log[at..at + len], mut out)?
+        } catch {
+            err => emit(mut out, OUT_ERROR, "server", std.bytes.of_str(err.message())),
+        }
+        at = at + len
+    }
+    out
+}
+
+@export("vein_replay")
+pub fn vein_replay(log: [u8], mut out: [u8]) -> u32 {
+    let bytes: Vec<u8> = replay(log)
+    if bytes.len() > out.len {
+        return 0u32
+    }
+    for i in 0u64..bytes.len() {
+        out[i] = bytes.byte(i)
+    }
+    bytes.len().to_u32()
+}
+
+@export("vein_root")
+pub fn root() -> u32 {
+    let empty: [u8; 1] = [0u8]
+    let out: [u8; 1] = [0u8]
+    vein_replay(empty, mut out)
+}

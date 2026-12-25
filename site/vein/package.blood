@@ -1,0 +1,9 @@
+Package {
+    name: "capnp_vein"
+    entry: "capnp_vein.root"
+    caps: []
+    deps: [
+        Dep { name: "capnp", source: .Path { path: "../.." } },
+    ]
+    ffi: Ffi { symbols: ["vein_*"] }
+}

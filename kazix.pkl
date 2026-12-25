@@ -34,6 +34,7 @@ packages {
     ".moon/**"
     "proto/**"
     "scripts/**"
+    "site/**"
     "testdata/**"
     "*.md"
     "*.pkl"
@@ -43,6 +44,8 @@ packages {
     ".gitignore"
     ".prototools"
     "LICENSE"
+    "pnpm-lock.yaml"
+    "pnpm-workspace.yaml"
     "workspace.blood"
   })
 }
