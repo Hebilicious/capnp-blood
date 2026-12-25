@@ -23,16 +23,25 @@ export function layout(stage: HTMLElement, pump: HTMLElement, server: HTMLElemen
 
 export class Rope {
   private settling = 0;
+  private grip: { t: number; amount: number } | undefined;
   get moving() { return this.settling > 0; }
   private displacement = new Float32Array(segments + 1);
   private velocity = new Float32Array(segments + 1);
   readonly path = Array.from({ length: segments + 1 }, () => ({ x: 0, y: 0 }));
 
   pull(t: number, amount: number) {
-    this.settling = 2;
+    this.settling = 4;
+    this.grip = { t, amount };
+  }
+
+  release() { this.grip = undefined; }
+
+  private follow({ t, amount }: { t: number; amount: number }, dt: number) {
+    const ease = 1 - Math.exp(-15 * dt);
     for (let i = 1; i < segments; i++) {
       const u = i / segments;
-      this.displacement[i] = amount * (u < t ? u / t : (1 - u) / (1 - t));
+      const s = u < t ? u / t : (1 - u) / (1 - t);
+      this.displacement[i]! += (amount * s * s * (3 - 2 * s) - this.displacement[i]!) * ease;
       this.velocity[i] = 0;
     }
   }
@@ -40,20 +49,21 @@ export class Rope {
   private integrate(dt: number, tension: number) {
     const y = this.displacement;
     const v = this.velocity;
-    const speed = (2.6 + tension * 2.7) * segments;
+    const speed = (1 + tension * .8) * segments;
     const steps = Math.ceil(dt * speed * 1.1);
     const h = dt / steps;
     for (let step = 0; step < steps; step++) {
       for (let i = 1; i < segments; i++) {
         const curvature = y[i - 1]! + y[i + 1]! - 2 * y[i]!;
-        v[i] = (v[i]! + curvature * speed * speed * h) * (1 - 5 * h);
+        v[i] = (v[i]! + curvature * speed * speed * h) * (1 - 3 * h);
       }
       for (let i = 1; i < segments; i++) y[i] = y[i]! + v[i]! * h;
     }
   }
 
-  update(size: Layout, lane: number | "tube", time: number, dt: number, held: boolean, still: boolean) {
-    if (!held && this.moving && dt) {
+  update(size: Layout, lane: number | "tube", time: number, dt: number, still: boolean) {
+    if (this.grip) this.follow(this.grip, dt);
+    else if (this.moving && dt) {
       this.settling -= dt;
       this.integrate(dt, size.distance);
     }

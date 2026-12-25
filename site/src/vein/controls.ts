@@ -40,7 +40,7 @@ export function controls({ stage, canvas, server, pump }: View, ropes: Rope[], s
       const hit = position(e);
       if (!hit) return;
       gesture = { kind: "pluck", pointer: e.pointerId, origin: e.clientY, ...hit };
-      hit.rope.pull(hit.t, size.radius * 1.7);
+      hit.rope.pull(hit.t, size.radius);
       wake();
     }
     stage.setPointerCapture(e.pointerId);
@@ -54,14 +54,17 @@ export function controls({ stage, canvas, server, pump }: View, ropes: Rope[], s
         distance = clamp(gesture.distance + (e.clientX - gesture.origin) / size.drag, 0, 1);
         measure();
       } else {
-        gesture.rope.pull(gesture.t, clamp(e.clientY - gesture.origin, -size.cross * .42, size.cross * .42));
+        gesture.rope.pull(gesture.t, clamp(size.radius + e.clientY - gesture.origin, -size.cross * .5, size.cross * .5));
         wake();
       }
     }
   }, { signal });
   stage.addEventListener("lostpointercapture", e => {
     if (gesture.kind === "free" || gesture.pointer !== e.pointerId) return;
-    if (gesture.kind === "pluck") sound.pluck(distance);
+    if (gesture.kind === "pluck") {
+      gesture.rope.release();
+      sound.pluck(distance);
+    }
     gesture = { kind: "free" };
     wake();
   }, { signal });

@@ -33,18 +33,14 @@ export function pump(button: HTMLElement, motion: MediaQueryList, pipelined: boo
     },
     refuse() {
       sound.refuse();
-      if (!motion.matches) animate(print, pipelined ? [
-        { transform: "scale(.91, .96)" },
-        { transform: "translateX(-4%) scale(.84, .98)" },
-        { transform: "translateX(2%) scale(.93, .97)" },
-        { transform: "none" },
-      ] : [
+      if (!motion.matches) animate(print, [
         { transform: "none" },
         { transform: "translate(4%, 3%)", offset: .17 },
         { transform: "translate(-1.5%, -1%)", offset: .46 },
         { transform: "none" },
       ], 145);
-      animate(cue, [{ backgroundColor: "#f4efe6", color: "#090909" }, {}], 220);
+      cue.animate([{ backgroundColor: "#f4efe6" }, {}], { duration: 220, pseudoElement: "::before" });
+      cue.animate([{ color: "#090909" }, {}], 220);
     },
     receive(photo: boolean) {
       sound.receive(photo);

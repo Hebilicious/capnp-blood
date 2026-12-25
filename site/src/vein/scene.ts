@@ -33,6 +33,7 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
   let restartAt = 0;
   let clock = 0;
   let pulse = 2;
+  let rush = 0;
   let frame = 0;
   let previous = 0;
   let visible = false;
@@ -58,8 +59,14 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
 
   function press() {
     if (gl?.isContextLost()) return;
-    if (lane.status.done && performance.now() >= restartAt) lane = new Lane(replay, pipelined);
-    if (!lane.press()) return button.refuse();
+    if (lane.status.done && performance.now() >= restartAt) {
+      lane = new Lane(replay, pipelined);
+      rush = 0;
+    }
+    const sent = lane.press();
+    if (!sent && !pipelined) return button.refuse();
+    if (sent && pipelined) while (lane.press());
+    if (!sent) rush = Math.min(rush + .5, 4);
     button.pump();
     pulse = 0;
     present();
@@ -75,7 +82,8 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
     pulse += dt;
     const time = still ? 0 : clock;
     const { size } = input;
-    const duration = .7 + size.distance * .8;
+    const duration = (.7 + size.distance * .8) / (1 + rush);
+    rush *= Math.exp(-.4 * dt);
     const gap = size.radius * (pipelined ? 3.65 : 2.5) / size.travel;
     const before = lane.status.answered;
     if (lane.advance(dt / duration, gap)) {
@@ -90,7 +98,7 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
     draw.begin(size, time);
     ropes.forEach((rope, i) => {
       const grip = input.grip(rope);
-      rope.update(size, pipelined ? i : "tube", time, dt, grip !== undefined, still);
+      rope.update(size, pipelined ? i : "tube", time, dt, still);
       const wave = still ? grip : i === 0 ? pulse / duration : undefined;
       draw.vessel(rope, size, time, wave ?? -1);
       const stream = pipelined ? lane.cells.filter(cell => cell.frame.to === (i ? "client" : "server")) : lane.cells;

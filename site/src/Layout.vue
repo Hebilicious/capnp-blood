@@ -3,9 +3,16 @@ import { RouterView, usePage } from "vaporpress/client";
 import SoundToggle from "./components/SoundToggle.vue";
 
 const page = usePage();
+const inks = [["ink", "0.055 0.085", 3.4], ["ink-large", "0.03 0.045", 9]] as const;
 </script>
 
 <template>
+  <svg class="filters" aria-hidden="true">
+    <filter v-for="[id, frequency, scale] in inks" :key="id" :id="id" x="-12%" y="-25%" width="124%" height="150%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" :baseFrequency="frequency" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" :scale="scale" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <a class="skip" href="#content">Skip to content</a>
   <header class="header">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30">capnp</a>

@@ -55,4 +55,4 @@ fn request_photo(mut client: capnp.RpcEndpoint) -> Vec<Vec<u8>> fails { capnp.Ca
 
 On the other side, `take_events` gives you each `IncomingCall`, and `return_results` answers it. An answer can release the calls that wait for it, so call `take_events` until it returns nothing.
 
-For TCP and Unix sockets, use [`capnp.io`](https://github.com/Hebilicious/capnp-blood/tree/main/packages/capnp-io) from a clone of the repository. Blood %BLOOD_VERSION% cannot fetch it from Git.
+For TCP and Unix sockets, use [`capnp.io`](https://github.com/Hebilicious/capnp-blood/tree/main/packages/capnp-io). For now it needs a clone of the repository.
