@@ -41,4 +41,4 @@ jobs:
         env:
           BASE: ${{ steps.pr.outputs.base }}
           HEAD: ${{ steps.pr.outputs.head }}
-        run: git log --format=%s "$BASE..$HEAD" | scripts/check-semantic.sh
+        run: git log --no-merges --format=%s "$BASE..$HEAD" | scripts/check-semantic.sh
