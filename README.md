@@ -9,7 +9,7 @@
   <a href="https://github.com/Hebilicious/capnp-blood/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/Hebilicious/capnp-blood/ci.yml?branch=main&label=CI&labelColor=090909"></a>
   <a href="https://github.com/Hebilicious/capnp-blood/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
   <a href="https://blood-lang.org"><img alt="Blood version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FHebilicious%2Fcapnp-blood%2Fmain%2F.prototools&query=%24.blood&label=Blood&color=dc1f3a&labelColor=090909"></a>
-  <a href="package.blood"><img alt="No dependencies, no capabilities" src="https://img.shields.io/badge/deps%20%5B%5D-caps%20%5B%5D-dc1f3a?labelColor=090909"></a>
+  <a href="packages/capnp/package.blood"><img alt="No dependencies, no capabilities" src="https://img.shields.io/badge/deps%20%5B%5D-caps%20%5B%5D-dc1f3a?labelColor=090909"></a>
   <a href="#verification--reference-interop"><img alt="Tested against the C++ capnp tool" src="https://img.shields.io/badge/interop-C%2B%2B%20capnp-dc1f3a?labelColor=090909"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Hebilicious/capnp-blood?color=dc1f3a&labelColor=090909"></a>
 </p>
@@ -20,32 +20,20 @@ Binary messages and remote calls for the [Blood](https://blood-lang.org) program
 
 ## Packages
 
-- **`capnp`** (root `package.blood`): zero-dependency, capability-free (`caps: []`) sans-I/O implementation of the Cap'n Proto wire format, unpacked and packed stream framing, canonicalization, `rpc.capnp` codecs, and the Level 1 `RpcEndpoint` state machine.
+- **`capnp`** (`packages/capnp/`): zero-dependency, capability-free (`caps: []`) sans-I/O implementation of the Cap'n Proto wire format, unpacked and packed stream framing, canonicalization, `rpc.capnp` codecs, and the Level 1 `RpcEndpoint` state machine.
 - **`capnp.io`** (`packages/capnp-io/`): optional transport package providing linear `FdTransport` (`TcpListener`, `UnixListener`, TCP/Unix connect, Unix `socketpair`) and `FrameCodec` (`Unpacked` / `Packed`) over `std.sys.Net`, `std.sys.Unix`, and `std.sys.Poll`.
 
 ## Install
 
-Add `capnp` to your `package.blood` via Git:
-
-```blood
-Package {
-    name: "my_app"
-    deps: [
-        Dep {
-            name: "capnp"
-            source: .Git { url: "https://github.com/Hebilicious/capnp-blood", tag: "v0.1.0" }
-        },
-    ]
-}
+```sh
+blood pkg add github:Hebilicious/capnp-blood@v0.1.0 --path=packages/capnp
 ```
 
-Then lock and fetch dependencies:
+For TCP and Unix sockets, add `capnp.io` too:
 
 ```sh
-blood pkg lock && blood pkg fetch
+blood pkg add github:Hebilicious/capnp-blood@v0.1.0 --path=packages/capnp-io --name=capnp.io --caps=Net
 ```
-
-To use the optional `capnp.io` transport package inside a workspace checkout of this repository, add `packages/capnp-io` as a workspace dependency (Blood `0.0.21` does not yet support cross-package `.Path` dependencies inside fetched Git subdirectories).
 
 ## Quick Examples
 

@@ -27,7 +27,7 @@ tasks:
       - "cssforge.config.ts"
       - "package.json"
       - "vite.config.ts"
-      - "/package.blood"
+      - "/packages/capnp/package.blood"
       - "/.prototools"
       - "/pnpm-lock.yaml"
     outputs: ["dist/**/*", ".cloudflare/output/**/*"]
@@ -36,7 +36,7 @@ tasks:
     description: "Compile vein/ to src/vein.wasm, which is committed. Needs wasm-ld: install lld, or set BLOOD_WASM_LD to the wasm-ld of a Rust toolchain."
     command: "blood"
     args: ["--db", ".blood/vein", "build", "capnp_vein.root", "--target", "wasm32-unknown-unknown", "--emit", "cdylib", "--opt", "z", "-o", "site/src/vein.wasm"]
-    inputs: ["vein/**/*.blood", "/src/**/*.blood", "/package.blood"]
+    inputs: ["vein/**/*.blood", "/packages/capnp/src/**/*.blood", "/packages/capnp/package.blood"]
     outputs: ["src/vein.wasm"]
     options:
       runFromWorkspaceRoot: true

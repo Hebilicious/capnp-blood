@@ -33,14 +33,11 @@ def main [] {
 
     let git_url = $"file://($upstream_dir)"
 
-    let pkg_manifest = $"Package {
+    "Package {
     name: \"consumer_smoke\"
-    deps: [
-        Dep { name: \"capnp\", source: .Git { url: \"($git_url)\", tag: \"v0.1.0-smoke\" } },
-    ]
+    deps: []
 }
-"
-    $pkg_manifest | save -f ($consumer_dir | path join "package.blood")
+" | save -f ($consumer_dir | path join "package.blood")
 
     let test_src = 'namespace consumer_smoke
 
@@ -76,18 +73,54 @@ test "external .Git consumer builds, reads, canonicalizes, packs, and runs RPC" 
     }
     assert server.take_outgoing().len() == 1u64
 }
+
+priv fn bootstrap_over_tcp() needs { std.sys.Net, std.sys.Poll } fails { capnp.CapnpError } {
+    let ip: std.sys.Ipv4Addr = std.sys.Ipv4Addr.from_octets([127u8, 0u8, 0u8, 1u8])
+    let listener: capnp.io.TcpListener = capnp.io.TcpListener.bind(std.sys.SocketAddr.V4 { ip, port: 0u16 })?
+    defer listener.close()
+    let port: u16 = listener.local_port()?
+    let mode: capnp.io.FramingMode = capnp.io.FramingMode.Unpacked
+    let near: capnp.io.FdTransport = capnp.io.FdTransport.connect_tcp(std.sys.SocketAddr.V4 { ip, port }, mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+    defer near.shutdown_and_close()
+    let far: capnp.io.FdTransport = listener.accept(mode, capnp.DEFAULT_MAX_MESSAGE_BYTES)?
+    defer far.close()
+
+    let client: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
+    let server: capnp.RpcEndpoint = capnp.RpcEndpoint.new(capnp.Limits.default())
+    let cap_id: u32 = server.export_cap()
+    server.set_bootstrap(cap_id)
+    let (question, _): (u32, capnp.RpcCapHandle) = client.bootstrap()?
+    assert near.flush_endpoint(mut client)? == 1u64
+    assert far.pump_endpoint_once(mut server, .Some(2_000_000_000u64))?
+    assert far.flush_endpoint(mut server)? == 1u64
+    assert near.pump_endpoint_once(mut client, .Some(2_000_000_000u64))?
+    let returned: bool = false
+    for event in client.take_events() {
+        if event is .QuestionReturned { question_id, .. } {
+            returned = question_id == question
+        }
+    }
+    assert returned
+}
+
+test "external .Git consumer calls bootstrap over TCP with capnp.io" {
+    provide { std.sys.Host } {
+        bootstrap_over_tcp()?
+    }
+}
 '
     $test_src | save -f ($consumer_dir | path join "src/smoke_tests.blood")
 
     do {
       cd $consumer_dir
-      ^blood pkg lock
-      ^blood pkg fetch
+      $env.BLOOD_PKG_ALLOW_LOCAL = "1"
+      ^blood pkg add $git_url --tag=v0.1.0-smoke --path=packages/capnp
+      ^blood pkg add $git_url --tag=v0.1.0-smoke --path=packages/capnp-io --name=capnp.io --caps=Net
       ^blood --db .blood/check check
       ^blood --db .blood/test test consumer_smoke
     }
 
-    print "ok: external .Git consumer smoke test passed for root capnp package"
+    print "ok: external .Git consumer smoke test passed for capnp and capnp.io"
   } catch { |err|
     rm -rf $work_dir
     error make { msg: $err.msg }
