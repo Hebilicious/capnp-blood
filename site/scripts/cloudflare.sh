@@ -26,6 +26,7 @@ if ! command -v proto >/dev/null 2>&1; then
     | bash -s -- 0.65.2 --no-modify-profile --no-modify-path --yes
 fi
 
-for tool in node pnpm moon; do proto install "$tool"; done
+for tool in node pnpm moon blood; do proto install "$tool"; done
+(cd site/vein && proto install wasi-sdk)
 pnpm install --frozen-lockfile
 moon exec --ci false --ignore-ci-checks --force "$task"

@@ -1,0 +1,5 @@
+# Pinned here because proto puts its clang on PATH, and that clang only compiles to WebAssembly.
+wasi-sdk = "35.0.0"
+
+[plugins.tools]
+wasi-sdk = "file://./wasi-sdk.toml"

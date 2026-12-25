@@ -80,11 +80,12 @@ jobs:
           cache-version: ci-site-v1
           moon-version: ${{ steps.moon-version.outputs.version }}
 
-      - name: Install Node.js and pnpm
+      - name: Install site tools and dependencies
         env:
           PROTO_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          for tool in moon node pnpm; do proto install --yes --quiet "$tool"; done
+          for tool in moon node pnpm blood; do proto install --yes --quiet "$tool"; done
+          (cd site/vein && proto install --yes --quiet wasi-sdk)
           pnpm install --frozen-lockfile
 
       - name: Type-check, test and build the site
