@@ -8,7 +8,7 @@ moon run site:dev         # live reload
 moon run site:build       # dist/ and .cloudflare/output/
 moon run site:typecheck
 moon run site:test        # the WebAssembly module
-moon run site:wasm        # rebuild src/vein.wasm after a change to vein/ or the capnp package
+moon run site:wasm        # build src/vein.wasm from vein/ (also runs automatically for dev, test, and build)
 ```
 
 - `content/` holds the pages. `%CAPNP_VERSION%` and `%BLOOD_VERSION%` in a page become the versions of `package.blood` and `.prototools`.

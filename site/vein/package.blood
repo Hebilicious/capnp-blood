@@ -5,5 +5,6 @@ Package {
     deps: [
         Dep { name: "capnp" },
     ]
+    // Blood requires ffi.symbols for @export in wasm32 cdylib builds; this package has no C or native imports.
     ffi: Ffi { symbols: ["vein_*"] }
 }

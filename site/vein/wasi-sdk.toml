@@ -1,0 +1,40 @@
+format = "2"
+
+[plugin]
+description = "Clang and wasm-ld for WebAssembly."
+homepage_url = "https://github.com/WebAssembly/wasi-sdk"
+repository_url = "https://github.com/WebAssembly/wasi-sdk"
+
+[metadata]
+name = "WASI SDK"
+type = "cli"
+
+[resolve]
+git_url = "https://github.com/WebAssembly/wasi-sdk"
+git_tag_pattern = "^wasi-sdk-(?<major>\\d+)$"
+
+[install]
+download_url = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-{versionMajor}/{download_name}"
+
+[install.arch]
+x64 = "x86_64"
+arm64 = "arm64"
+
+[locate]
+exes_dirs = ["bin"]
+
+[locate.exes.wasi-clang]
+exe_path = "bin/clang"
+primary = true
+no_bin = true
+no_shim = true
+
+[platform.linux]
+archs = ["x64", "arm64"]
+download_name = "wasi-sdk-{versionMajorMinor}-{arch}-linux.tar.gz"
+archive_prefix = "wasi-sdk-{versionMajorMinor}-{arch}-linux"
+
+[platform.macos]
+archs = ["x64", "arm64"]
+download_name = "wasi-sdk-{versionMajorMinor}-{arch}-macos.tar.gz"
+archive_prefix = "wasi-sdk-{versionMajorMinor}-{arch}-macos"

@@ -6,4 +6,5 @@
 node_modules/
 site/dist/
 site/.cloudflare/
+site/src/vein.wasm
 .DS_Store

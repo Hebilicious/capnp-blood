@@ -10,11 +10,13 @@ toolchains:
 
 tasks:
   dev:
+    deps: ["wasm"]
     description: "Serve the site with live reload."
     command: "vite"
     preset: "server"
 
   build:
+    deps: ["wasm"]
     description: "Build the site into dist/, and the Build Output of cf into .cloudflare/output/."
     command: "vite"
     args: ["build"]
@@ -33,17 +35,19 @@ tasks:
     outputs: ["dist/**/*", ".cloudflare/output/**/*"]
 
   wasm:
-    description: "Compile vein/ to src/vein.wasm, which is committed. Needs wasm-ld: install lld, or set BLOOD_WASM_LD to the wasm-ld of a Rust toolchain."
-    command: "blood"
-    args: ["--db", ".blood/vein", "build", "capnp_vein.root", "--target", "wasm32-unknown-unknown", "--emit", "cdylib", "--opt", "z", "-o", "site/src/vein.wasm"]
-    inputs: ["vein/**/*.blood", "/packages/capnp/src/**/*.blood", "/packages/capnp/package.blood"]
+    description: "Compile vein/ to src/vein.wasm using Clang and wasm-ld from the WASI SDK."
+    script: >-
+      BLOOD_CC="$(cd site/vein && proto bin --reporter text wasi-sdk)"
+      && export BLOOD_CC BLOOD_WASM_LD="$(dirname "$BLOOD_CC")/wasm-ld"
+      && blood --db .blood/vein build capnp_vein.root --target wasm32-unknown-unknown --emit cdylib --opt z -o site/src/vein.wasm
+    inputs: ["vein/.prototools", "vein/wasi-sdk.toml", "vein/**/*.blood", "/packages/capnp/src/**/*.blood", "/packages/capnp/package.blood", "/workspace.blood", "/.prototools"]
     outputs: ["src/vein.wasm"]
     options:
       runFromWorkspaceRoot: true
-      runInCI: false
 
   test:
-    description: "Run the committed src/vein.wasm: a clean connection in each mode, a refused call, a broken frame, and what each press sends."
+    deps: ["wasm"]
+    description: "Run the built src/vein.wasm: a clean connection in each mode, a refused call, a broken frame, and what each press sends."
     command: "node"
     args: ["--test", "test/*.test.ts"]
     inputs: ["src/wire.ts", "src/vein/lane.ts", "src/vein.wasm", "test/*.test.ts"]
