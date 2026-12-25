@@ -7,7 +7,7 @@ tasks:
     description: "Type-check and verify all Blood packages in the workspace."
     command: "blood"
     args: ["--db", ".blood/check", "check"]
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
+    inputs: ["workspace.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
     toolchains: ["system"]
 
   lint:
@@ -16,7 +16,7 @@ tasks:
       blood --db .blood/lint check
       && out="$(blood --db .blood/lint lint capnp capnp.io capnp_interop capnp_vein)"
       && { test "$out" = "ok: 0 lint findings" || { printf '%s\n' "$out" >&2; false; }; }
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
+    inputs: ["workspace.blood", "packages/**/*.blood", "testdata/**/*.blood", "site/vein/**/*.blood"]
     toolchains: ["system"]
 
   test:
@@ -26,28 +26,28 @@ tasks:
     # A Unix socket path has 107 bytes at most, and the test runner nests two long temporary folders under TMPDIR.
     env:
       TMPDIR: "/tmp"
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*"]
+    inputs: ["workspace.blood", "packages/**/*.blood", "testdata/**/*"]
     toolchains: ["system"]
 
   interop:
     description: "Run bidirectional wire and canonicalization interop tests against the reference capnp C++ CLI."
     command: "nu"
     args: ["scripts/test-interop.nu"]
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-interop.nu"]
+    inputs: ["workspace.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-interop.nu"]
     toolchains: ["system"]
 
   smoke-install:
-    description: "Verify an external Blood package can consume root capnp via .Git."
+    description: "Verify an external Blood package can install capnp and capnp.io from Git with the commands in README.md."
     command: "nu"
     args: ["scripts/test-git-install.nu"]
-    inputs: ["package.blood", "workspace.blood", "src/**/*.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-git-install.nu"]
+    inputs: ["workspace.blood", "packages/**/*.blood", "testdata/**/*", "scripts/test-git-install.nu"]
     toolchains: ["system"]
 
   kazix:
     description: "Verify kazix.pkl and version files."
     command: "kazix"
     args: ["versions", "check"]
-    inputs: ["kazix.pkl", "package.blood", "packages/**/package.blood"]
+    inputs: ["kazix.pkl", "packages/**/package.blood"]
     toolchains: ["system"]
 
   verify:

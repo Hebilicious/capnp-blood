@@ -1,6 +1,6 @@
 Workspace {
     members: [
-        ".",
+        "packages/capnp",
         "packages/capnp-io",
         "testdata/interop-driver",
         "site/vein",

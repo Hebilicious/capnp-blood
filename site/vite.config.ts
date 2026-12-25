@@ -17,7 +17,7 @@ const capture = (file: string, pattern: RegExp) => {
 };
 
 const inserts = {
-  "%CAPNP_VERSION%": capture("../package.blood", /version:\s*"([^"]+)"/),
+  "%CAPNP_VERSION%": capture("../packages/capnp/package.blood", /version:\s*"([^"]+)"/),
   "%BLOOD_VERSION%": capture("../.prototools", /^blood = "([^"]+)"/m),
 };
 

@@ -6,9 +6,7 @@ packages {
   ["capnp"] {
     displayName = "capnp (Blood)"
     paths {
-      "package.blood"
-      "src/**"
-      "packages/capnp-io/**"
+      "packages/**"
     }
     tag = "v{version}"
     changelog = "CHANGELOG.md"
@@ -16,12 +14,20 @@ packages {
       bump = "release"
       files {
         new PatternVersionFile {
-          path = "package.blood"
+          path = "packages/capnp/package.blood"
           pattern = #"version:\s*"(?<version>[^"]+)""#
         }
         new PatternVersionFile {
           path = "packages/capnp-io/package.blood"
           pattern = #"version:\s*"(?<version>[^"]+)""#
+        }
+        new PatternVersionFile {
+          path = "README.md"
+          pattern = #"@v(?<version>\S+) --path=packages/capnp\n"#
+        }
+        new PatternVersionFile {
+          path = "README.md"
+          pattern = #"@v(?<version>\S+) --path=packages/capnp-io"#
         }
       }
     }

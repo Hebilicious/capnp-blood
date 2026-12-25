@@ -9,13 +9,10 @@ New to Cap'n Proto? Read about its [encoding](https://capnproto.org/encoding.htm
 
 ## Install
 
-You need Blood %BLOOD_VERSION%. Add `capnp` to `package.blood`, then run `blood pkg lock && blood pkg fetch`.
+You need Blood %BLOOD_VERSION%.
 
-```blood
-Dep {
-    name: "capnp"
-    source: .Git { url: "https://github.com/Hebilicious/capnp-blood", tag: "v%CAPNP_VERSION%" }
-},
+```sh
+blood pkg add github:Hebilicious/capnp-blood@v%CAPNP_VERSION% --path=packages/capnp
 ```
 
 ## Messages
@@ -55,4 +52,8 @@ fn request_photo(mut client: capnp.RpcEndpoint) -> Vec<Vec<u8>> fails { capnp.Ca
 
 On the other side, `take_events` gives you each `IncomingCall`, and `return_results` answers it. An answer can release the calls that wait for it, so call `take_events` until it returns nothing.
 
-For TCP and Unix sockets, use [`capnp.io`](https://github.com/Hebilicious/capnp-blood/tree/main/packages/capnp-io). For now it needs a clone of the repository.
+For TCP and Unix sockets, add [`capnp.io`](https://github.com/Hebilicious/capnp-blood/tree/main/packages/capnp-io):
+
+```sh
+blood pkg add github:Hebilicious/capnp-blood@v%CAPNP_VERSION% --path=packages/capnp-io --name=capnp.io --caps=Net
+```

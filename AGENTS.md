@@ -8,7 +8,7 @@
   - **Owner-reviewed only on `main`.** Unreviewed AI-written ADRs, session diaries, commit logs, and WIP status notes never go on `main`.
 
 ## Architecture
-- **Core package (`capnp`, root `package.blood`):** Pure-Blood, zero-dependency, capability-free sans-I/O Cap'n Proto wire format (multi-segment messages, struct/list/far/capability pointers, canonicalization), unpacked and packed framing, `rpc.capnp` codecs, and Level 1 two-party RPC state machine (`RpcEndpoint` with 1-RTT multi-hop promise pipelining and `-> stream`).
+- **Core package (`capnp`, `packages/capnp/`):** Pure-Blood, zero-dependency, capability-free sans-I/O Cap'n Proto wire format (multi-segment messages, struct/list/far/capability pointers, canonicalization), unpacked and packed framing, `rpc.capnp` codecs, and Level 1 two-party RPC state machine (`RpcEndpoint` with 1-RTT multi-hop promise pipelining and `-> stream`).
 - **Optional transport package (`capnp.io`, `packages/capnp-io/`):** Linear `FdTransport` (TCP and Unix sockets) and `FrameCodec` over `std.sys.Net` / `std.sys.Poll`, keeping the core `capnp` package free of OS/network capabilities.
 - **Correctness bar:** Zero runtime traps on malformed, truncated, cyclic, or hostile inputs; strict `max_message_bytes`, `traversal_limit_words`, and `nesting_limit` enforcement; byte-for-byte interop verified against `capnp encode` / `capnp decode` (`--packed` and unpacked).
 
