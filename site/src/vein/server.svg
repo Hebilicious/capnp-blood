@@ -31,7 +31,12 @@
       <circle cx="55" cy="25" r="3" fill="url(#chrome)"/><circle cx="157" cy="25" r="3" fill="url(#chrome)"/>
     </g>
   </defs>
-  <use xlink:href="#port" y="58"/><use xlink:href="#port" y="182"/>
+  <style>
+    #single, #single:target + g { display: none; }
+    #single:target { display: inline; }
+  </style>
+  <use id="single" xlink:href="#port" y="120"/>
+  <g><use xlink:href="#port" y="58"/><use xlink:href="#port" y="182"/></g>
   <rect x="52" y="7" width="114" height="226" rx="16" fill="url(#body)" stroke="#ada69c"/>
   <g stroke="#171411" fill="url(#chrome)">
     <rect x="48" y="10" width="122" height="26" rx="7"/>

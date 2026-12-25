@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 256" aria-hidden="true">
+  <defs>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#383531"/><stop offset=".05" stop-color="#fff6e4"/>
+      <stop offset=".14" stop-color="#a09a90"/><stop offset=".28" stop-color="#fffdf4"/>
+      <stop offset=".39" stop-color="#d4cec3"/><stop offset=".5" stop-color="#514e4c"/>
+      <stop offset=".55" stop-color="#0b0b0b"/><stop offset=".8" stop-color="#464340"/>
+      <stop offset=".94" stop-color="#d0cabf"/><stop offset="1" stop-color="#191816"/>
+    </linearGradient>
+    <linearGradient id="nickel" x2=".9" y2=".6">
+      <stop stop-color="#fffbef"/><stop offset=".33" stop-color="#bbb4a8"/>
+      <stop offset=".48" stop-color="#35322f"/><stop offset=".56" stop-color="#151414"/>
+      <stop offset=".74" stop-color="#948d82"/><stop offset="1" stop-color="#f3ebdd"/>
+    </linearGradient>
+    <linearGradient id="serum" x2="0" y2="1">
+      <stop stop-color="#680017"/><stop offset=".12" stop-color="#ff4456"/>
+      <stop offset=".34" stop-color="#ff1337"/><stop offset=".63" stop-color="#b80025"/>
+      <stop offset=".88" stop-color="#530012"/><stop offset="1" stop-color="#fe2841"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#fff8e9"/><stop offset=".08" stop-color="#282624"/>
+      <stop offset=".14" stop-color="#aca69d"/><stop offset=".33" stop-color="#252324"/>
+      <stop offset=".38" stop-color="#171516"/><stop offset=".84" stop-color="#0c0b0b"/>
+      <stop offset=".95" stop-color="#a49f96"/><stop offset="1" stop-color="#212020"/>
+    </linearGradient>
+    <clipPath id="guide"><rect x="-15" y="-50" width="138" height="100"/></clipPath>
+    <clipPath id="bore"><rect x="144" y="-29" width="134" height="58" rx="7"/></clipPath>
+  </defs>
+  <g transform="translate(36 42) rotate(32)" stroke="#0b0a09" stroke-width="2" stroke-linejoin="round">
+    <path fill="#fff6e7" stroke="none" d="M291-3H333l-7 6H291Z"/>
+    <path stroke="#6a6360" d="M296 1h31"/>
+    <g fill="url(#steel)">
+      <rect x="319" y="-9" width="10" height="18" rx="3" stroke="#d7cfc3" stroke-width="1"/>
+      <rect x="265" y="-15" width="26" height="30" rx="5"/>
+      <rect x="289" y="-12" width="7" height="24" rx="3"/>
+      <path d="M285-14v28"/>
+      <rect x="265" y="-35" width="17" height="70" rx="7"/>
+    </g>
+    <rect x="134" y="-36" width="141" height="72" rx="10" fill="url(#glass)" stroke="#ece3d5"/>
+    <g clip-path="url(#bore)">
+      <g style="transform:translateX(var(--stroke,0px))">
+        <rect x="160" y="-29" width="120" height="58" fill="url(#serum)" stroke="none"/>
+        <rect x="30" y="-11" width="120" height="22" fill="url(#steel)" opacity=".45"/>
+        <rect x="145" y="-29" width="18" height="58" rx="3" fill="#191716"/>
+        <path stroke="#d6cdc0" d="M149-28v56m9-56v56"/>
+      </g>
+    </g>
+    <path stroke="#fff6ed" stroke-width="4" d="M151-23h80m5 0h17"/>
+    <path stroke="#fff3e2" stroke-width="1.5" d="M151-17h62m-68 48h121"/>
+    <path stroke="#fff7e4" stroke-width="3" d="M166 26V5m10 21V15m10 11V15m10 11V15m10 11V5m10 21V15m10 11V15m10 11V15m10 11V5m10 21V15m10 11V15"/>
+    <g fill="url(#steel)">
+      <rect x="132" y="-64" width="14" height="128" rx="6"/>
+      <ellipse cx="132" rx="9" ry="62" fill="url(#nickel)" stroke="#eee7d9"/>
+      <rect x="120" y="-29" width="13" height="58" rx="5"/>
+      <ellipse cx="120" rx="6" ry="27" fill="#161514" stroke="#e6dfd4"/>
+    </g>
+    <g clip-path="url(#guide)">
+      <g style="transform:translateX(var(--stroke,0px))" fill="url(#steel)">
+        <path d="M14-12H124V12H14Z"/>
+        <rect x="10" y="-21" width="16" height="42" rx="6"/>
+      </g>
+    </g>
+    <g style="transform:translateX(var(--stroke,0px))" fill="url(#steel)">
+      <rect x="0" y="-45" width="14" height="90" rx="6"/>
+      <ellipse rx="10" ry="43" fill="url(#nickel)" stroke="#fff6e7"/>
+    </g>
+  </g>
+</svg>

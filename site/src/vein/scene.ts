@@ -1,7 +1,8 @@
 import { sound } from "../sound.ts";
 import { instantiate } from "../wire.ts";
 import wasm from "../vein.wasm?url";
-import { heart } from "./heart.ts";
+import { pump } from "./pump.ts";
+import { tube } from "./tube.ts";
 import { Lane, type Cell, type Status } from "./lane.ts";
 import { renderer } from "./renderer.ts";
 import { controls } from "./controls.ts";
@@ -10,7 +11,7 @@ import { Rope } from "./rope.ts";
 export type View = {
   stage: HTMLElement;
   canvas: HTMLCanvasElement;
-  heart: HTMLElement;
+  pump: HTMLElement;
   server: HTMLElement;
   cells: HTMLElement;
   report: (status?: Status) => void;
@@ -18,15 +19,16 @@ export type View = {
 
 export async function mount(view: View, pipelined: boolean, signal: AbortSignal) {
   const { stage, canvas, cells } = view;
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
-  if (!gl) return;
+  const gl = pipelined ? canvas.getContext("webgl2", { alpha: false, antialias: false }) : null;
+  const context = pipelined ? null : canvas.getContext("2d");
+  if (!gl && !context) return;
   const replay = await instantiate(fetch(wasm, { signal }));
   if (signal.aborted) return;
+  let draw = gl ? renderer(gl) : tube(context!);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const beating = heart(view.heart, motion);
-  let draw = renderer(gl);
+  const button = pump(view.pump, motion, pipelined);
   let lane = new Lane(replay, pipelined);
-  const ropes = [new Rope(), new Rope()];
+  const ropes = pipelined ? [new Rope(), new Rope()] : [new Rope()];
   const words = new Map<Cell, HTMLElement>();
   let restartAt = 0;
   let clock = 0;
@@ -57,8 +59,8 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
   function press() {
     if (gl?.isContextLost()) return;
     if (lane.status.done && performance.now() >= restartAt) lane = new Lane(replay, pipelined);
-    if (!lane.press()) return beating.refuse();
-    beating.pump();
+    if (!lane.press()) return button.refuse();
+    button.pump();
     pulse = 0;
     present();
     wake();
@@ -70,36 +72,40 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
     previous = now;
     const still = motion.matches;
     clock += dt * .7;
-    pulse += dt * .9;
+    pulse += dt;
     const time = still ? 0 : clock;
     const { size } = input;
-    const duration = 1.4 + size.distance * 1.6;
-    const gap = size.radius * 3.65 / size.travel;
+    const duration = .7 + size.distance * .8;
+    const gap = size.radius * (pipelined ? 3.65 : 2.5) / size.travel;
     const before = lane.status.answered;
     if (lane.advance(dt / duration, gap)) {
       const { answered, done } = lane.status;
       if (answered > before) {
         if (done) restartAt = performance.now() + 800;
-        beating.receive(done);
+        button.receive(done);
       } else sound.tick();
       present();
     }
+    if (!pipelined) button.stroke(lane.cells.find(cell => cell.number), pulse);
     draw.begin(size, time);
     ropes.forEach((rope, i) => {
       const grip = input.grip(rope);
-      rope.update(size, i, time, dt, grip !== undefined, still);
-      const wave = still ? grip : i === 0 ? pulse : undefined;
+      rope.update(size, pipelined ? i : "tube", time, dt, grip !== undefined, still);
+      const wave = still ? grip : i === 0 ? pulse / duration : undefined;
       draw.vessel(rope, size, time, wave ?? -1);
-      const stream = lane.cells.filter(cell => cell.frame.to === (i ? "client" : "server"));
+      const stream = pipelined ? lane.cells.filter(cell => cell.frame.to === (i ? "client" : "server")) : lane.cells;
       stream.forEach((cell, j) => {
-        const pos = still ? .5 + ((stream.length - 1) / 2 - j) * gap : cell.progress;
         const word = words.get(cell);
+        let pos = cell.progress;
+        if (still) pos = .5 + ((stream.length - 1) / 2 - j) * gap;
+        else if (!pipelined && word) pos = Math.max(0, pos);
         if (word) word.hidden = pos < 0;
         if (pos < 0) return;
-        const along = size.exit + (i ? 1 - pos : pos) * size.travel;
+        const reply = cell.frame.to === "client";
+        const along = size.exit + (reply ? 1 - pos : pos) * size.travel;
         const p = rope.at((along - size.start) / size.span);
         if (word) word.style.transform = `translate(${p.x}px,${p.y}px)`;
-        draw.cell(p, size.radius * (word ? 1.66 : .67), time * 2.7 + j * 2 + i, i === 1);
+        draw.cell(p, size.radius * (word ? 1.66 : .67), time * 2.7 + j * 2 + i, reply);
       });
     });
     if (!stage.hasAttribute("data-ready")) stage.dataset.ready = "";
@@ -129,6 +135,7 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
     stage.inert = true;
   }, { signal });
   canvas.addEventListener("webglcontextrestored", () => {
+    if (!gl) return;
     draw = renderer(gl);
     stage.inert = false;
     present();
@@ -139,14 +146,14 @@ export async function mount(view: View, pipelined: boolean, signal: AbortSignal)
   const visibility = new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting;
     if (!visible) pause();
-    else if (!gl.isContextLost()) wake();
+    else wake();
   });
   present();
   visibility.observe(stage);
   signal.addEventListener("abort", () => {
     pause();
     visibility.disconnect();
-    draw.dispose();
+    if ("dispose" in draw) draw.dispose();
   });
   return { press };
 }

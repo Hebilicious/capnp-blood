@@ -5,18 +5,18 @@ export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.mi
 export type Point = { x: number; y: number };
 export type Layout = ReturnType<typeof layout>;
 
-export function layout(stage: HTMLElement, heart: HTMLElement, server: HTMLElement, distance: number) {
+export function layout(stage: HTMLElement, pump: HTMLElement, server: HTMLElement, distance: number, single: boolean) {
   const { width, height } = stage.getBoundingClientRect();
   const cross = height / 2;
-  const start = heart.offsetLeft + heart.offsetWidth * .71;
+  const start = pump.offsetLeft + pump.offsetWidth * (single ? .99 : .71);
   const span = server.offsetLeft + server.offsetWidth * .15 - start;
-  const exit = heart.offsetLeft + heart.offsetWidth * .95;
+  const exit = single ? start : pump.offsetLeft + pump.offsetWidth * .95;
   const travel = server.offsetLeft + server.offsetWidth * .045 - exit;
   const radius = Math.max(4.6, Math.min(cross * .168, travel * .068, (cross - 15) / 3.45));
   const digit = Math.max(12, radius * 1.42);
   const drag = width * .15;
   return {
-    width, height, heart: heart.offsetWidth, server: server.offsetWidth,
+    width, height, pump: pump.offsetWidth, server: server.offsetWidth,
     start, span, radius, distance, cross, digit, exit, travel, drag,
   };
 }
@@ -52,24 +52,31 @@ export class Rope {
     }
   }
 
-  update(size: Layout, lane: number, time: number, dt: number, held: boolean, still: boolean) {
+  update(size: Layout, lane: number | "tube", time: number, dt: number, held: boolean, still: boolean) {
     if (!held && this.moving && dt) {
       this.settling -= dt;
       this.integrate(dt, size.distance);
     }
-    const { start, span, heart, server, cross, distance } = size;
+    const { start, span, pump, server, cross, distance } = size;
     const sign = lane ? 1 : -1;
     const amplitude = cross * (.105 - distance * .045);
     const margin = size.radius * 1.7;
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
+      this.path[i]!.x = start + span * t;
+      if (lane === "tube") {
+        const u = Math.min(t / (.3 + .22 * distance), 1);
+        const bend = pump * .28125 * (1 - u) ** 2 * (1 + 2.75 * u);
+        const y = cross + bend + (still ? 0 : this.displacement[i]!);
+        this.path[i]!.y = clamp(y, margin, size.height - margin);
+        continue;
+      }
       const bow = sin(PI * t) ** 1.65;
-      const base = (1 - t) * heart * .2 + t * server * .345;
+      const base = (1 - t) * pump * .2 + t * server * .345;
       const wave = sin(t * 3.16 * PI + lane * 1.9 + time * .33) + .16 * sin(t * 6 * PI - time * .62);
       const arc = base + bow * (cross * .64 - base + amplitude * wave);
       const middle = margin + (1 - (1 - bow) ** 3) * Math.max(15, size.digit);
       const offset = sign * clamp(arc + (still ? 0 : sign * this.displacement[i]!), middle, cross - margin);
-      this.path[i]!.x = start + span * t;
       this.path[i]!.y = cross + offset;
     }
   }

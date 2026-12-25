@@ -16,6 +16,10 @@ export const sound = {
     tone(116, 39, .26, .085);
     tone(97, 45, .2, .07, .23);
   },
+  inject() {
+    tone(330, 69, .16, .05);
+    tone(820, 180, .06, .045, .14);
+  },
   refuse() { tone(320, 124, .062, .029); },
   receive(photo: boolean) {
     tone(174, 67, .2, .057);

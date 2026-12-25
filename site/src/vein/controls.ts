@@ -7,14 +7,14 @@ type Gesture =
   | { kind: "drag"; pointer: number; origin: number; distance: number }
   | { kind: "pluck"; pointer: number; origin: number; rope: Rope; t: number };
 
-export function controls({ stage, canvas, server, heart }: View, ropes: Rope[], signal: AbortSignal, wake: (resize?: boolean) => void) {
+export function controls({ stage, canvas, server, pump }: View, ropes: Rope[], signal: AbortSignal, wake: (resize?: boolean) => void) {
   let gesture: Gesture = { kind: "free" };
   let distance = .82;
   let size: ReturnType<typeof layout>;
 
   function measure(resized = false) {
     stage.style.setProperty("--distance", String(distance));
-    size = layout(stage, heart, server, distance);
+    size = layout(stage, pump, server, distance, ropes.length === 1);
     stage.style.setProperty("--digit", size.digit + "px");
     server.setAttribute("aria-valuenow", String(Math.round(distance * 100)));
     wake(resized);

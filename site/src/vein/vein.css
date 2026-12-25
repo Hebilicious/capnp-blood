@@ -58,14 +58,33 @@
   text-align: center;
 }
 .track > * {
-  --heart: clamp(44px, min(32cqw, 84cqh), 520px);
+  --pump: clamp(44px, min(32cqw, 84cqh), 520px);
   --box: clamp(44px, min(20cqw, 61cqh), 350px);
-  --inset: max(0px, min(19cqw, 7.1em) - var(--heart) * .5);
+  --inset: max(0px, min(19cqw, 7.1em) - var(--pump) * .5);
   --travel: 15cqw;
   --end: calc(100cqw - max(var(--box), var(--box) * .5 + 3.7em) - (1 - var(--distance)) * var(--travel));
-  --start: calc(var(--inset) + var(--heart) * .71);
+  --start: calc(var(--inset) + var(--pump) * .71);
   --span: calc(var(--end) + var(--box) * .15 - var(--start));
 }
+.syringe .track > * {
+  --pump: max(55px, min(38cqw, 114cqh));
+  --start: calc(var(--inset) + var(--pump) * .99);
+}
+.syringe .pump { --shape: none; }
+.syringe .print svg { display: block; width: 100%; }
+.syringe .server { --shape: url("./server.svg#single"); }
+.syringe .drawing {
+  top: 50%;
+  height: calc(var(--pump) * .28125);
+  overflow: visible;
+  stroke-width: min(6cqh, 1.8cqw);
+}
+.syringe .directions {
+  width: calc(var(--end) - var(--start));
+  gap: min(52cqh, max(3.5em, 34cqh, var(--pump) * (0.54 - .3 * var(--distance))));
+}
+.syringe .directions span:first-child { justify-self: start; margin-left: max(0px, 36% - 3em); }
+.syringe .directions span:last-child { justify-self: end; margin-right: max(.25em, 31% - 2.4em); }
 .track canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .track:not([data-ready]) :is(canvas, .cells, em), [data-ready] .drawing { visibility: hidden; }
 .drawing {
@@ -81,7 +100,7 @@
 .directions, .photo {
   position: absolute;
   top: 50%;
-  left: calc((var(--inset) + var(--heart) + var(--end)) / 2);
+  left: calc((var(--inset) + var(--pump) + var(--end)) / 2);
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -97,7 +116,7 @@
 .directions span:first-child::after { content: " →"; color: var(--link); }
 .directions span:last-child::before { content: "← "; color: var(--paper); }
 .pump, .server { position: absolute; top: 50%; translate: 0 -50%; touch-action: none; }
-.pump { left: var(--inset); width: var(--heart); --shape: url("./heart.svg"); }
+.pump { left: var(--inset); width: var(--pump); --shape: url("./heart.svg"); }
 .server { left: var(--end); width: var(--box); --shape: url("./server.svg"); cursor: ew-resize; }
 .print { display: block; position: relative; }
 .pump img { aspect-ratio: 15 / 17; }
@@ -114,7 +133,8 @@
 }
 [data-ready] :is(.pump, .server):is(:hover, :focus-visible) .print { filter: brightness(1.23); }
 .pump:disabled, .track:not([data-ready]) .server { cursor: default; }
-.waiting [data-ready] .pump .print { filter: saturate(.42) brightness(.65); }
+.waiting:not(.syringe) [data-ready] .pump .print { filter: saturate(.42) brightness(.65); }
+.waiting.syringe [data-ready] .pump .print { filter: none; opacity: .77; }
 .clock {
   display: none;
   position: absolute;
@@ -193,17 +213,22 @@
   .slots span:last-child { order: 1; }
 }
 @container track (width < 320px) {
+  .syringe .track > * {
+    --pump: min(65cqw - 7.2em, 38cqw, 114cqh);
+    --inset: max(0px, min(65cqw - var(--pump) - 7.2em, 19cqw - var(--pump) * .5));
+  }
   .track > * { --end: calc(100cqw - var(--box) - (1 - var(--distance)) * var(--travel)); }
   .server em { display: none; }
 }
 @container track (width < 290px) {
-  .directions span:first-child::after, .directions span:last-child::before { content: none; }
+  .vein:not(.syringe) .directions span:first-child::after,
+  .vein:not(.syringe) .directions span:last-child::before { content: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-ready]:not([data-paused]) .clock path:last-child { transform-origin: center; animation: turn 2s linear infinite; }
-  .vein:not(.waiting) [data-ready] .pump .print { animation: beat 1.6s ease-in-out infinite; }
-  [data-ready] ~ .slots .answered b { animation: fill .38s ease-out; }
-  [data-ready] .photo { animation: arrive .65s ease-out; }
+  .vein:not(.syringe, .waiting) [data-ready]:not([data-paused]) .pump .print { animation: beat 1.6s ease-in-out infinite; }
+  [data-ready] ~ .slots .answered b { animation: fill .28s ease-out; }
+  [data-ready] .photo { animation: arrive .5s ease-out; }
   .complete:has([data-ready]) output { animation: flash .8s ease-out; }
   @keyframes beat { 0%, 44%, 100% { scale: 1; } 9% { scale: .945 .965; } 19% { scale: 1.025; } 28% { scale: .97 .98; } }
   @keyframes arrive {

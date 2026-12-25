@@ -13,7 +13,7 @@ import Vein from "../src/components/Vein.vue";
 
 Binary messages and remote calls for the [Blood](https://blood-lang.org) programming language.
 
-Your app needs three answers to get a photo, each one based on the last. <span class="instruction">Press the hearts to get it both ways.</span>
+Your app needs three answers to get a photo, each one based on the last. <span class="instruction">Press the syringe, then the heart.</span>
 
 <div class="pumps">
   <Vein :pipelined="false" />

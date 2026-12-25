@@ -182,7 +182,7 @@ pre {
   width: 1px;
   background: var(--line);
 }
-.screen:not(:has([data-ready])) .instruction { visibility: hidden; }
+.screen:has(.track:not([data-ready])) .instruction { visibility: hidden; }
 @media (scripting: none) {
   .screen .instruction { display: none; }
 }
