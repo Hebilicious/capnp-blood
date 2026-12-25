@@ -26,13 +26,13 @@ Binary messages and remote calls for the [Blood](https://blood-lang.org) program
 ## Install
 
 ```sh
-blood pkg add github:Hebilicious/capnp-blood@v0.1.0 --path=packages/capnp
+blood pkg add github:Hebilicious/capnp-blood@v0.2.0 --path=packages/capnp
 ```
 
 For TCP and Unix sockets, add `capnp.io` too:
 
 ```sh
-blood pkg add github:Hebilicious/capnp-blood@v0.1.0 --path=packages/capnp-io --name=capnp.io --caps=Net
+blood pkg add github:Hebilicious/capnp-blood@v0.2.0 --path=packages/capnp-io --name=capnp.io --caps=Net
 ```
 
 ## Quick Examples
