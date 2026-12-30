@@ -22,11 +22,12 @@ export PROTO_HOME="${PROTO_HOME:-$HOME/.proto}"
 export PATH="$PROTO_HOME/shims:$PROTO_HOME/bin:$PATH"
 
 if ! command -v proto >/dev/null 2>&1; then
-  curl --fail --location --silent --show-error https://moonrepo.dev/install/proto.sh \
-    | bash -s -- 0.65.2 --no-modify-profile --no-modify-path --yes
+  proto_version="$(sed -nE 's/^[[:space:]]*proto[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' .prototools | head -n1)"
+  curl --fail --location --silent --show-error https://titon.dev/install/proto.sh \
+    | bash -s -- "${proto_version:-latest}" --no-modify-profile --no-modify-path --yes
 fi
 
-for tool in node pnpm moon blood; do proto install "$tool"; done
-(cd site/vein && proto install wasi-sdk)
+proto trust --yes
+proto install --yes
 pnpm install --frozen-lockfile
 moon exec --ci false --ignore-ci-checks --force "$task"

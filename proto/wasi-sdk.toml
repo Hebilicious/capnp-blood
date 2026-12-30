@@ -20,9 +20,6 @@ download_url = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-s
 x64 = "x86_64"
 arm64 = "arm64"
 
-[locate]
-exes_dirs = ["bin"]
-
 [locate.exes.wasi-clang]
 exe_path = "bin/clang"
 primary = true

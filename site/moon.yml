@@ -37,10 +37,10 @@ tasks:
   wasm:
     description: "Compile vein/ to src/vein.wasm using Clang and wasm-ld from the WASI SDK."
     script: >-
-      BLOOD_CC="$(cd site/vein && proto bin --reporter text wasi-sdk)"
+      BLOOD_CC="$(proto bin --reporter text wasi-sdk)"
       && export BLOOD_CC BLOOD_WASM_LD="$(dirname "$BLOOD_CC")/wasm-ld"
       && blood --db .blood/vein build capnp_vein.root --target wasm32-unknown-unknown --emit cdylib --opt z -o site/src/vein.wasm
-    inputs: ["vein/.prototools", "vein/wasi-sdk.toml", "vein/**/*.blood", "/packages/capnp/src/**/*.blood", "/packages/capnp/package.blood", "/workspace.blood", "/.prototools"]
+    inputs: ["/proto/wasi-sdk.toml", "vein/**/*.blood", "/packages/capnp/src/**/*.blood", "/packages/capnp/package.blood", "/workspace.blood", "/.prototools"]
     outputs: ["src/vein.wasm"]
     options:
       runFromWorkspaceRoot: true
