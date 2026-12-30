@@ -16,6 +16,8 @@
 
 # capnp-blood
 
+[![BloodPkg](https://bloodpkg.org/badge/hebilicious/capnp-blood.svg)](https://bloodpkg.org/pkg/hebilicious/capnp-blood/)
+
 Binary messages and remote calls for the [Blood](https://blood-lang.org) programming language, with no dependencies and no I/O. You need Blood `0.0.21`. See the [demo](https://capnp-blood.hebilicious.workers.dev) and the [docs](https://capnp-blood.hebilicious.workers.dev/docs/).
 
 ## Packages
